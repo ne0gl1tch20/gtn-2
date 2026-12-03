@@ -7,8 +7,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:jarrlyyui_language/jarrlyyui_language.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'game_package_repository.dart';
 import '../scripting/lua_sandbox.dart';
+import 'game_package_repository.dart';
 
 typedef GamePackageDownloadProgress = void Function(
   int receivedBytes,
@@ -35,6 +35,7 @@ class GamePackageUpdateResult {
 /// Configure both values at build time. An absent key or URL fails closed and
 /// leaves the bundled starter package untouched.
 class GamePackageRemoteUpdater {
+  // ignore: prefer_initializing_formals
   GamePackageRemoteUpdater({
     HttpClient? httpClient,
     Future<Directory> Function()? supportDirectory,
