@@ -106,7 +106,7 @@ class GamePackageRemoteUpdater {
         (manifest.releaseTag == null ||
             manifest.files.any((file) => file.assetName == null))) {
       throw const FormatException(
-        'GitHub Release packages must declare a flat assetName for every file.',
+        'GitHub Release packages must declare a matching releaseTag and flat assetName for every file.',
       );
     }
     if (manifest.files.length > maxFileCount ||
