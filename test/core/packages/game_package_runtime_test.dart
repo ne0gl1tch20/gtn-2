@@ -20,11 +20,11 @@ const _screen = '''screen "game.play" version 1 {
 }
 ''';
 const _economy =
-    '{"schemaVersion":1,"currency":{"id":"money","displayName":"Money"},"guessing":{"minimum":1,"maximum":100,"baseReward":10,"streakBonusPerLevel":0.05},"automation":{"enabled":false}}\\n';
+    '{"schemaVersion":1,"currency":{"id":"money","displayName":"Money"},"guessing":{"minimum":1,"maximum":100,"baseReward":10,"streakBonusPerLevel":0.05},"automation":{"enabled":false}}\n';
 const _upgrades =
-    '{"schemaVersion":1,"upgrades":[{"id":"reward_multiplier","name":"Reward Multiplier","description":"Earn more Money for each correct guess.","maxLevel":100,"baseCost":25,"costMultiplier":1.35,"effectPerLevel":0.1},{"id":"range_mastery","name":"Range Mastery","description":"Unlock larger number ranges and bigger rewards.","maxLevel":10,"baseCost":250,"costMultiplier":2.0,"effectPerLevel":10},{"id":"auto_guesser","name":"Auto Guesser","description":"Unlock a helper that makes progress between visits.","maxLevel":20,"baseCost":1000,"costMultiplier":1.8,"effectPerLevel":1}]}\\n';
+    '{"schemaVersion":1,"upgrades":[{"id":"reward_multiplier","name":"Reward Multiplier","description":"Earn more Money for each correct guess.","maxLevel":100,"baseCost":25,"costMultiplier":1.35,"effectPerLevel":0.1},{"id":"range_mastery","name":"Range Mastery","description":"Unlock larger number ranges and bigger rewards.","maxLevel":10,"baseCost":250,"costMultiplier":2.0,"effectPerLevel":10},{"id":"auto_guesser","name":"Auto Guesser","description":"Unlock a helper that makes progress between visits.","maxLevel":20,"baseCost":1000,"costMultiplier":1.8,"effectPerLevel":1}]}\n';
 const _locale =
-    '{"schemaVersion":1,"strings":{"game.title":"Guess the Number","game.range":"Find the hidden number","game.guess":"Make a guess","wallet.money":"Money"}}\\n';
+    '{"schemaVersion":1,"strings":{"game.title":"Guess the Number","game.range":"Find the hidden number","game.guess":"Make a guess","wallet.money":"Money"}}\n';
 const _lua = '''-- GTN2 game package script contract v1
 return {
   packageId = "com.jarrlyyy.guessthenumber.game",
