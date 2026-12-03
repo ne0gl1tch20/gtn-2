@@ -82,7 +82,7 @@ jobs:
           (Path(os.environ["SIGNING_DIR"]) / "payload.json").write_bytes(
               base64.b64decode(envelope["payloadBase64"], validate=True)
           )
-          (Path("$RUNNER_TEMP") / "gtn2-signing" / "signature.bin").write_bytes(
+          (Path(os.environ["SIGNING_DIR"]) / "signature.bin").write_bytes(
               base64.b64decode(envelope["signatureBase64"], validate=True)
           )
           PY
