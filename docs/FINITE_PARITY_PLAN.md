@@ -6,6 +6,21 @@
 
 **GTN2 must be a fully functioning game and a 100% faithful port of the pinned GTN1 experience, with one deliberate twist: our original GTN1 identity is blended coherently with Material 3 Expressive.** This means matching GTN1's actual gameplay, systems, progression, content, screens, interactions, visual language and platform behavior—not merely creating routes, placeholder screens or partial lookalikes. Material 3 Expressive enhances the presentation and interaction design; it must never replace, simplify, omit or distort GTN1 behavior or recognizable identity. The finished result must feel like our game, faithfully carried into Flutter and thoughtfully integrated with Material 3. A feature counts as complete only when it works end-to-end in the running app and is verified against its GTN1 source. A successful build alone is not proof that the game is finished.
 
+## Architecture decision — 2026-12-03: resource-driven game delivery
+
+This decision supersedes the 2026-11-16 assumption that all player-facing game UI and content must ship inside the Flutter application bundle. It does **not** replace Flutter + Dart, the pinned GTN1 source boundary, the frozen parity inventory or the requirement for a complete functioning game.
+
+- The installed Android APK and Windows app are the native host foundation: onboarding, profile selection, updater/downloader, signature and integrity verification, package activation/rollback, recovery UI, Jarrlyy UI parser/renderer and restricted Lua runtime.
+- The actual game is delivered as a separately versioned, signed resource package containing JUI screens, Lua scripts, catalogs, locales and media. The package is content, not arbitrary executable application code.
+- Flutter remains the native renderer. No WebView, arbitrary Dart/JavaScript/native code loading or unrestricted Lua APIs.
+- JUI defines declarative screen structure, style tokens, typed bindings and named actions. Lua scripts may use only versioned, explicitly registered host APIs. Dart remains authoritative for save writes, rewards, economy, purchases and irreversible side effects.
+- First launch is: **Welcome to GTN2 → Choose profile → confirm resource download → download → verify → install → start game**. The first install must not silently download large resources.
+- After installation, the active verified package must boot offline. A failed package update must preserve the current package, last-known-good package and player saves.
+- APK/application updates and game-resource updates are separate channels with separate manifests, compatibility checks and rollback.
+- Do not remove bundled GTN1 assets or existing working screens until the downloaded package can run the real game end-to-end and parity evidence is recorded.
+
+The detailed architecture, package format, storage layout, transaction rules and implementation sequence are in [docs/RESOURCE_DRIVEN_GAME_ARCHITECTURE.md](RESOURCE_DRIVEN_GAME_ARCHITECTURE.md). This architecture changes **how** the fixed GTN1 experience is delivered, not **what** must be implemented. The parity checklist and Phase 0–12 exit gates remain binding.
+
 ## Fixed scope
 
 - **Source of truth:** `ne0gl1tch20/GuessTheNumber`, pinned to the exact commit recorded by GTN2's asset-sync configuration. That commit is the feature boundary.
