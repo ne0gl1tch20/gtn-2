@@ -26,6 +26,29 @@ void main() {
     },
   );
 
+
+  testWidgets('resource confirmation explains the bundled offline package', (tester) async {
+    await tester.view.setPhysicalSize(const Size(390, 844));
+    await tester.view.setDevicePixelRatio(1);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var continued = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ResourceDownloadConfirmationPage(
+          onContinue: () async => continued = true,
+        ),
+      ),
+    );
+
+    expect(find.text('DOWNLOAD GAME RESOURCES'), findsOneWidget);
+    expect(find.text('Bundled starter package · available offline'), findsOneWidget);
+    await tester.tap(find.text('VERIFY AND CONTINUE'));
+    await tester.pump();
+    expect(continued, isTrue);
+  });
+
   testWidgets(
     'incremental play surface exposes the core number loop',
     (tester) async {
