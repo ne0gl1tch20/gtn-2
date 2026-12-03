@@ -1,6 +1,6 @@
 # GTN2 App Shell and Downloadable Game Package
 
-Status: Approved architecture; bundled starter loader implemented; remote delivery remains roadmap  
+Status: Approved architecture; bundled starter loader and remote updater foundation implemented; app-flow integration and publisher configuration remain open  
 Targets: Android and Windows  
 Host runtime: Flutter / Dart  
 Package model: Signed declarative content + sandboxed interpreted extensions
@@ -15,7 +15,7 @@ This separates app releases from game-content releases without turning the Andro
 
 The app currently bundles a starter package under `assets/game_package/`. `GamePackageRepository` validates its manifest identity, schema/runtime compatibility, duplicate paths, path traversal, per-file and total byte limits, exact file lengths, SHA-256 digests, JSON schema markers and the JUI entry screen before it reports the package as loaded. First-launch confirmation now runs this validation before persisting resource setup completion. Returning profiles re-verify the bundled package on startup.
 
-This is a local bootstrap only. It does not fetch a remote manifest, verify a remote signature, download content, persist an installed package directory, or atomically activate/rollback a new package. The bundled package is trusted as part of the installed app; remote packages must use the signed-envelope design below before activation.
+The bundled loader remains the offline fallback. A separate `GamePackageRemoteUpdater` now implements the remote delivery core: HTTPS-only requests without redirects, same-origin file URLs, a signed envelope covering exact payload bytes, RSA-SHA256 verification against a build-configured DER public key, bounded manifest/file/package sizes, strict manifest/runtime/path checks, streamed downloads with progress and cancellation callbacks, per-file SHA-256 verification, staged JUI/JSON validation, and immutable activation/high-water records. Startup scans activation records newest-first and accepts only packages whose signed manifest, file hashes and declarative documents still verify, falling back to the prior verified package when a newer record is corrupt. The updater is not yet wired into first-launch/returning-profile startup, and the app build workflows do not yet provide the package URL/public-key defines. The existing resource screen therefore still verifies only the bundled starter.
 
 ## Launch lifecycle
 
@@ -130,14 +130,13 @@ gtn-game-package/
 
 1. Define and test package manifest/envelope types.
 2. Build local bundled starter package loader and schema validator.
-3. Build HTTPS manifest client with timeouts, caching and retry policy.
-4. Build streaming downloader with progress, cancellation and staging.
-5. Verify signature and file hashes, including adversarial path/size cases.
-6. Implement atomic active-package pointer, last-known-good retention and rollback.
-7. Add launch UI state for checking/downloading/ready/offline/failure.
-8. Add package publisher/validator tooling and CI.
-9. Integrate declarative UI parser/renderer and allowlisted Dart host actions.
-10. Add Android and Windows end-to-end tests, including airplane mode, interrupted download, bad signature, bad hash, downgrade, incompatible runtime, missing asset and rollback.
+3. [x] Implement HTTPS manifest/file retrieval, signed-envelope RSA-SHA256 verification, streamed staging, progress/cancellation callbacks, hash/schema validation and immutable activation/high-water records.
+4. [ ] Wire build-time manifest URL/public-key configuration into Android and Windows CI/release builds; keep credentials limited to public verification material.
+5. [ ] Connect updater status/progress/retry/cancel to first-launch and returning-profile startup without blocking offline play.
+6. [ ] Add full network integration tests: successful install, interrupted transfer, cancellation, invalid signature/hash, downgrade, incompatible runtime, missing asset, corrupt active package and fallback.
+7. [ ] Add package publisher/validator tooling and CI.
+8. [ ] Load the active installed package at startup and integrate its declarative UI through the JUI renderer and allowlisted Dart host actions.
+9. [ ] Add Android and Windows end-to-end tests, including airplane mode and rollback.
 
 ## Required tests
 
