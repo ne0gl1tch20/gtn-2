@@ -7,20 +7,20 @@ import 'package:gtn_2/core/packages/jui_screen_renderer.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('bundled package Lua entry script returns the bounded host contract', () async {
-    final package = await const GamePackageRepository().loadBundledStarter();
-    final contract = await const GamePackageRuntime().validateEntryScript(
-      package,
-    );
+  test(
+    'bundled package Lua entry script returns the bounded host contract',
+    () async {
+      final package = await const GamePackageRepository().loadBundledStarter();
+      final contract = await const GamePackageRuntime().validateEntryScript(
+        package,
+      );
 
-    expect(
-      contract['packageId'],
-      'com.jarrlyyy.guessthenumber.game',
-    );
-    expect(contract['hostApiVersion'], GamePackageRuntime.hostApiVersion);
-    expect(contract['entryScreen'], package.manifest.entryScreen);
-    expect(contract['actions'], ['game.submitGuess']);
-  });
+      expect(contract['packageId'], 'com.jarrlyyy.guessthenumber.game');
+      expect(contract['hostApiVersion'], GamePackageRuntime.hostApiVersion);
+      expect(contract['entryScreen'], package.manifest.entryScreen);
+      expect(contract['actions'], ['game.submitGuess']);
+    },
+  );
   testWidgets('renders the downloaded JUI entry screen with host bindings', (
     tester,
   ) async {
