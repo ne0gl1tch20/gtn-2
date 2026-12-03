@@ -88,8 +88,15 @@ def main() -> None:
         data = path.read_bytes()
         if len(data) > MAX_FILE_BYTES:
             fail(f"File exceeds {MAX_FILE_BYTES} bytes: {relative}")
+        asset_name = (
+            f"gtn2-{args.version}-{args.revision}-"
+            f"{relative.replace('/', '--')}"
+        )
+        if len(asset_name) > 180:
+            fail(f"Release asset name is too long: {relative}")
         files.append({
             "path": relative,
+            "assetName": asset_name,
             "kind": kind,
             "bytes": len(data),
             "sha256": hashlib.sha256(data).hexdigest(),
@@ -119,11 +126,15 @@ def main() -> None:
     if output.exists():
         shutil.rmtree(output)
     output.mkdir(parents=True)
+    release_assets = output / "release-assets"
+    release_assets.mkdir(parents=True)
     for item in files:
         relative = item["path"]
+        source_file = source.joinpath(*PurePosixPath(relative).parts)
         destination = output.joinpath(*PurePosixPath(relative).parts)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source.joinpath(*PurePosixPath(relative).parts), destination)
+        shutil.copyfile(source_file, destination)
+        shutil.copyfile(source_file, release_assets / item["assetName"])
 
     with tempfile.TemporaryDirectory(prefix="gtn2-package-sign-") as temp:
         payload_path = Path(temp) / "manifest.json"
@@ -156,7 +167,7 @@ def main() -> None:
     print(f"Version: {args.version}.{args.revision}")
     print(f"Files: {len(files)}")
     print(f"Payload bytes: {total_bytes}")
-    print("Serve signed_manifest.json and all listed package files from the same HTTPS directory.")
+    print(f"GitHub Release assets: {release_assets}")
 
 
 if __name__ == "__main__":
