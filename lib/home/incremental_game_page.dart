@@ -20,6 +20,7 @@ class IncrementalGamePage extends StatelessWidget {
     required this.loading,
     required this.message,
     required this.playerName,
+    required this.packageVersion,
     this.incomePerSecond,
   });
 
@@ -34,6 +35,7 @@ class IncrementalGamePage extends StatelessWidget {
   final bool loading;
   final String message;
   final String playerName;
+  final int packageVersion;
   final BigNumber? incomePerSecond;
 
   Color _feedbackColor(ColorScheme scheme) {
@@ -165,7 +167,7 @@ class IncrementalGamePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('GUESSTHENUMBER 2', style: theme.textTheme.labelLarge?.copyWith(
+                  Text('GTN2  ·  PACKAGE V$packageVersion', style: theme.textTheme.labelLarge?.copyWith(
                     letterSpacing: 1.6, fontWeight: FontWeight.w900,
                   )),
                   Text('Hey, $playerName', style: theme.textTheme.bodySmall?.copyWith(
