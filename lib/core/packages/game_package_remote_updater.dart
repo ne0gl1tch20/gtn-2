@@ -201,17 +201,17 @@ class GamePackageRemoteUpdater {
       // A partially written new record is ignored on the next startup.
       await _writeImmutableRecord(
         root,
-        'high-water-${manifest.packageVersion}-${manifest.revision}.txt',
-        '${manifest.packageVersion}:${manifest.revision}',
-      );
-      await _writeImmutableRecord(
-        root,
         'active-${manifest.packageVersion}-${manifest.revision}.json',
         jsonEncode({
           'packageVersion': manifest.packageVersion,
           'revision': manifest.revision,
           'directory': packageName,
         }),
+      );
+      await _writeImmutableRecord(
+        root,
+        'high-water-${manifest.packageVersion}-${manifest.revision}.txt',
+        '${manifest.packageVersion}:${manifest.revision}',
       );
       return GamePackageUpdateResult(
         updated: true,
@@ -319,6 +319,7 @@ class GamePackageRemoteUpdater {
       final version = int.tryParse(match.group(1)!);
       final revision = int.tryParse(match.group(2)!);
       if (version == null || revision == null) continue;
+      if (await file.readAsString() != '$version:$revision') continue;
       if (highest == null ||
           _compareVersion(version, revision, highest.$1, highest.$2) > 0) {
         highest = (version, revision);
