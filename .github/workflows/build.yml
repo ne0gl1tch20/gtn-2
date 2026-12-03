@@ -56,7 +56,7 @@ jobs:
           GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64: ${{ vars.GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64 }}
         run: |
           for attempt in 1 2 3; do
-            if flutter build apk --debug --build-name="$APP_VERSION" --build-number="$GITHUB_RUN_NUMBER" --dart-define=APP_VERSION="$APP_VERSION" --dart-define=APP_BUILD_NUMBER="$GITHUB_RUN_NUMBER" --dart-define=GTN2_GAME_PACKAGE_MANIFEST_URL="$GTN2_GAME_PACKAGE_MANIFEST_URL" --dart-define=GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64="$GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64"; then
+            if flutter build apk --debug --build-name="$APP_VERSION" --build-number="$GITHUB_RUN_NUMBER" --dart-define=APP_VERSION="$APP_VERSION" --dart-define=APP_BUILD_NUMBER="$GITHUB_RUN_NUMBER" --dart-define=GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64="$GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64"; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
