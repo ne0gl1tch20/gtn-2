@@ -28,7 +28,6 @@ import 'core/scripting/lua_sandbox.dart';
 import 'data/saves/save_data.dart';
 import 'data/saves/save_storage.dart';
 import 'dev/developer_settings_page.dart';
-import 'home/game_dashboard_page.dart';
 import 'home/first_launch_welcome_page.dart';
 import 'home/incremental_game_page.dart';
 import 'i18n/app_localizations.dart';
@@ -1837,6 +1836,16 @@ class _GameHomePageState extends State<GameHomePage>
         onSaved: (profile) {
           setState(() => _playerProfile = profile);
           unawaited(_syncPlayerProfileToSave(profile));
+        },
+      );
+    }
+    if (!_playerProfile.resourcesConfirmed) {
+      return ResourceDownloadConfirmationPage(
+        onContinue: () async {
+          final updated = _playerProfile.copyWith(resourcesConfirmed: true);
+          final saved = await _playerProfileStore.save(updated);
+          if (!mounted) return;
+          setState(() => _playerProfile = saved);
         },
       );
     }
