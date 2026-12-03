@@ -1,6 +1,6 @@
 # GTN2 App Shell and Downloadable Game Package
 
-Status: Approved architecture; implementation roadmap  
+Status: Approved architecture; bundled starter loader implemented; remote delivery remains roadmap  
 Targets: Android and Windows  
 Host runtime: Flutter / Dart  
 Package model: Signed declarative content + sandboxed interpreted extensions
@@ -10,6 +10,12 @@ Package model: Signed declarative content + sandboxed interpreted extensions
 The installed app is the trusted GTN2 Shell. It is not an empty downloader: it contains the Flutter runtime, native navigation and design system, storage, network client, package verifier, save system, game rules/economy engine and bundled starter package. The independently versioned GuessTheNumber Game Package supplies screen definitions, content, balance catalogs, localization, images, audio and other non-executable resources.
 
 This separates app releases from game-content releases without turning the Android app into a remote executable-code loader.
+
+## Implementation status
+
+The app currently bundles a starter package under `assets/game_package/`. `GamePackageRepository` validates its manifest identity, schema/runtime compatibility, duplicate paths, path traversal, per-file and total byte limits, exact file lengths, SHA-256 digests, JSON schema markers and the JUI entry screen before it reports the package as loaded. First-launch confirmation now runs this validation before persisting resource setup completion. Returning profiles re-verify the bundled package on startup.
+
+This is a local bootstrap only. It does not fetch a remote manifest, verify a remote signature, download content, persist an installed package directory, or atomically activate/rollback a new package. The bundled package is trusted as part of the installed app; remote packages must use the signed-envelope design below before activation.
 
 ## Launch lifecycle
 
