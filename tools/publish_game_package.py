@@ -119,6 +119,7 @@ def main() -> None:
         "packageId": args.package_id,
         "packageVersion": args.version,
         "revision": args.revision,
+        "releaseTag": f"game-v{args.version}-r{args.revision}",
         "minRuntimeApi": args.runtime_api,
         "maxRuntimeApi": args.runtime_api,
         "entryScreen": args.entry_screen,
