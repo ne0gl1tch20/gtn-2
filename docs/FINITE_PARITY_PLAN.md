@@ -61,6 +61,19 @@ The game package is independently versioned from the app. Its manifest records p
 - No arbitrary remote executable code. No network-required startup. No partial package activation. No silent save reset.
 - Do not claim a full revamp is complete from a documentation commit, successful build or attractive screenshot alone.
 
+## Current implementation snapshot — 2026-12-03
+
+- [x] New first-launch welcome screen is wired into the app.
+- [x] Existing profile creation is the profile-selection/setup step.
+- [x] Resource-confirmation completion is persisted in player-profile schema v3; schema v1/v2 profiles still load.
+- [x] New incremental play surface replaces the previous dashboard as the default post-setup screen.
+- [x] Compact navigation exposes Play, Upgrades, Prestige, Statistics and Settings.
+- [x] Widget/profile tests added for the new surfaces and resource-confirmation persistence.
+- [ ] Real signed remote package download, progress, retry/cancel, verification and atomic activation are not implemented. The current confirmation explicitly continues with bundled starter resources.
+- [ ] Language/accessibility/audio setup screens are not implemented yet.
+- [ ] The new UI still calls the existing legacy-heavy gameplay orchestration. Retired systems have not yet been removed from calculations/save migration.
+- [ ] Flutter format/analyze/test and Android/Windows builds must pass before this slice is considered verified. The first CI run stopped at Dart formatting; analysis and tests were skipped.
+
 ## Current baseline and known reuse
 
 The repository is Flutter/Dart with Android and Windows targets. It already contains a BigNumber implementation, guessing engine, reward/economy rules, progression/save models, offline earnings settlement, localization/assets, a bounded Lua sandbox and a signed RSA/SHA-256 Lua LiveOps bundle contract. The Lua host API explicitly leaves gameplay transactions in Dart. Reuse these selectively; do not preserve RPG systems simply because their code exists.
