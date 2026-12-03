@@ -101,6 +101,12 @@ class GamePackageRemoteUpdater {
       throw const FormatException('Signed package payload must be an object.');
     }
     final manifest = GamePackageManifest.fromJson(decoded);
+    if (manifestUri.host == 'github.com' &&
+        manifest.files.any((file) => file.assetName == null)) {
+      throw const FormatException(
+        'GitHub Release packages must declare a flat assetName for every file.',
+      );
+    }
     if (manifest.files.length > maxFileCount ||
         manifest.files.any((file) => file.bytes > maxFileBytes) ||
         manifest.totalBytes > maxPackageBytes) {
@@ -430,6 +436,7 @@ class GamePackageRemoteUpdater {
           'Package download redirected outside GitHub release assets.',
         );
       }
+      await response.drain<void>();
       requestUri = target;
     }
     if (response.statusCode != HttpStatus.ok) {
