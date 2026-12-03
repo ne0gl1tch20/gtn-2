@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/game/game_engine.dart';
 import '../core/numbers/big_number.dart';
