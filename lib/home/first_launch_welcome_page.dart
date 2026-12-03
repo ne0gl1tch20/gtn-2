@@ -79,9 +79,16 @@ class FirstLaunchWelcomePage extends StatelessWidget {
 
 
 class ResourceDownloadConfirmationPage extends StatelessWidget {
-  const ResourceDownloadConfirmationPage({super.key, required this.onContinue});
+  const ResourceDownloadConfirmationPage({
+    super.key,
+    required this.onContinue,
+    this.loading = false,
+    this.error,
+  });
 
-  final VoidCallback onContinue;
+  final Future<void> Function() onContinue;
+  final bool loading;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +115,7 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                   )),
                   const SizedBox(height: 12),
                   Text(
-                    'The signed online game-package downloader is not connected yet. This build uses its bundled starter resources, so you can continue offline without waiting for a network download.',
+                    'GTN2 will verify its bundled starter package first. It includes the first playable screen, economy rules, upgrade catalog and English strings. It works offline; online package updates will be added separately.',
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant, height: 1.45,
                     ),
@@ -128,12 +135,27 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (error != null) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      error!,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ],
+                  if (loading) ...[
+                    const SizedBox(height: 20),
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: 8),
+                    const Text('Verifying package files…'),
+                  ],
                   const SizedBox(height: 28),
                   FilledButton(
-                    onPressed: onContinue,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                      child: Text('CONTINUE WITH STARTER RESOURCES'),
+                    onPressed: loading ? null : onContinue,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(
+                        loading ? 'VERIFYING STARTER PACKAGE…' : 'VERIFY AND CONTINUE',
+                      ),
                     ),
                   ),
                 ],
