@@ -29,7 +29,11 @@ void main() {
     String version,
   ) async {
     final directory = Directory(
-      [packageRoot.path, 'versions', directoryName].join(Platform.pathSeparator),
+      [
+        packageRoot.path,
+        'versions',
+        directoryName,
+      ].join(Platform.pathSeparator),
     );
     await directory.create(recursive: true);
     await File(
