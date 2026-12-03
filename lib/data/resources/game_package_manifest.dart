@@ -131,12 +131,16 @@ class GamePackageManifest {
       throw const FormatException('Package manifest fields are invalid.');
     }
 
-    final files = rawFiles.map(GamePackageFile.fromJson).toList(growable: false);
+    final files = rawFiles
+        .map(GamePackageFile.fromJson)
+        .toList(growable: false);
     final paths = <String>{};
     var measuredTotal = 0;
     for (final file in files) {
       if (!paths.add(file.path)) {
-        throw const FormatException('Package manifest contains duplicate paths.');
+        throw const FormatException(
+          'Package manifest contains duplicate paths.',
+        );
       }
       measuredTotal += file.sizeBytes;
       if (measuredTotal > maxPackageBytes) {
@@ -180,7 +184,7 @@ class GamePackageSignatureVerifier {
         return false;
       }
       final algorithm = Ed25519();
-      return algorithm.verify(
+      return await algorithm.verify(
         manifestBytes is Uint8List
             ? manifestBytes
             : Uint8List.fromList(manifestBytes),
