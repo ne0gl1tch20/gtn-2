@@ -8,7 +8,8 @@ Map<String, Object> manifest({
   List<Map<String, Object>>? files,
   int? totalSizeBytes,
 }) {
-  final entries = files ?? [
+  final entries = files ??
+      [
         {
           'path': 'ui/home.jui',
           'sizeBytes': 12,
@@ -20,6 +21,7 @@ Map<String, Object> manifest({
           'sha256': 'b' * 64,
         },
       ];
+
   return {
     'schemaVersion': 1,
     'packageId': 'gtn2.game',
