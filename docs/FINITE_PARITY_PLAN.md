@@ -79,7 +79,7 @@ The game package is independently versioned from the app. Its manifest records p
 
 ### Still open before the actual game build
 
-- [ ] Configure and deploy a real HTTPS package feed and set repository variables `GTN2_GAME_PACKAGE_MANIFEST_URL` and `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`. No production server or signing key is included.
+- [ ] Configure GitHub-native package signing: store `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM` as a repository secret and `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64` as a repository variable, then publish and verify the first GitHub Release package. No production signing key is included in source.
 - [ ] Add end-to-end network tests for successful install, interruption, cancellation, invalid signature/hash, downgrade, incompatible runtime, corrupt activation record and rollback.
 - [ ] Add a real multi-profile selector and isolate each profile's game save. Current profile storage is a single local profile.
 - [ ] Add optional language/accessibility/audio setup screens.
