@@ -4,8 +4,7 @@ import 'game_package_repository.dart';
 /// Executes package scripts in the existing isolate-backed Lua sandbox.
 /// Scripts return data only; the Flutter host validates every result.
 class GamePackageRuntime {
-  const GamePackageRuntime({LuaSandbox sandbox = const LuaSandbox()})
-    : _sandbox = sandbox;
+  const GamePackageRuntime({this._sandbox = const LuaSandbox()});
 
   final LuaSandbox _sandbox;
 
