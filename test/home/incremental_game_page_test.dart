@@ -9,8 +9,8 @@ void main() {
   testWidgets('first launch welcome introduces the new GTN2 identity', (
     tester,
   ) async {
-    await tester.view.physicalSize = const Size(390, 844);
-    await tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
