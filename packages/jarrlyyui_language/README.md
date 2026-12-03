@@ -1,8 +1,8 @@
 # jarrlyyui_language
 
-A standalone, pure-Dart tokenizer, parser and validator for the version 1 `.jui` declarative UI language.
+A standalone, pure-Dart tokenizer, parser and validator for the version 1 `.jui` declarative UI language. It has no Flutter dependency and is imported by GTN2's package runtime.
 
-This package intentionally has no Flutter dependency. It is not imported by GTN2 and does not participate in gameplay or production rendering. The parser can be developed and tested independently while the GTN2 parity port continues.
+The Flutter host renders the validated syntax tree using native widgets in `lib/core/packages/jui_screen_renderer.dart`. This package remains responsible only for parsing and semantic validation; it does not render widgets, resolve host bindings, execute expressions or dispatch actions.
 
 ## Example
 
@@ -32,7 +32,7 @@ if (!result.isSuccess) {
 final document = result.document!;
 ~~~
 
-The parser returns an immutable syntax tree only when syntax and local semantic checks pass. It does not resolve host bindings, load assets, render Flutter widgets, execute expressions or dispatch actions.
+The parser returns an immutable syntax tree only when syntax and local semantic checks pass. The Flutter host resolves the bounded bindings and renders the tree. It does not evaluate arbitrary expressions or load remote executable UI code.
 
 ## v1 boundaries
 
