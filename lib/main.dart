@@ -1033,8 +1033,28 @@ class _GameHomePageState extends State<GameHomePage>
       _packageCurrentFile = '';
     });
 
+    final updater = GamePackageRemoteUpdater();
     try {
-      final updater = GamePackageRemoteUpdater();
+      if (!confirmProfile) {
+        // Returning players enter from their last verified local package.
+        // Network checks happen after the game is already available.
+        final package =
+            await updater.loadActivePackage() ??
+            await const GamePackageRepository().loadBundledStarter();
+        await const GamePackageRuntime().validateEntryScript(package);
+        if (!mounted) return;
+        setState(() {
+          _loadedGamePackage = package;
+          _isPackageLoading = false;
+          _packageError = null;
+          _message = package.isBundledStarter
+              ? 'Offline starter package v${package.manifest.packageVersion} ready.'
+              : 'Game package v${package.manifest.packageVersion} ready.';
+        });
+        unawaited(_refreshGamePackageInBackground(updater));
+        return;
+      }
+
       Object? remoteFailure;
       LoadedGamePackage? package;
       try {
@@ -1049,7 +1069,7 @@ class _GameHomePageState extends State<GameHomePage>
           },
           isCancelled: () => _cancelPackageDownload,
         );
-      } on Exception catch (error) {
+      } catch (error) {
         remoteFailure = error;
       }
 
@@ -1060,18 +1080,15 @@ class _GameHomePageState extends State<GameHomePage>
 
       try {
         package = await updater.loadActivePackage();
-      } on Exception catch (error) {
+      } catch (error) {
         remoteFailure ??= error;
       }
       package ??= await const GamePackageRepository().loadBundledStarter();
       await const GamePackageRuntime().validateEntryScript(package);
 
-      var profile = _playerProfile;
-      if (confirmProfile) {
-        profile = await _playerProfileStore.save(
-          profile.copyWith(resourcesConfirmed: true),
-        );
-      }
+      final profile = await _playerProfileStore.save(
+        _playerProfile.copyWith(resourcesConfirmed: true),
+      );
       if (!mounted) return;
       setState(() {
         _loadedGamePackage = package;
@@ -1080,21 +1097,40 @@ class _GameHomePageState extends State<GameHomePage>
         _packageError = null;
         _message = package!.isBundledStarter
             ? 'Offline starter package v${package.manifest.packageVersion} verified.'
-            : 'Game package v${package.manifest.packageVersion} loaded.';
+            : 'Game package v${package.manifest.packageVersion} downloaded and verified.';
         if (remoteFailure != null && package.isBundledStarter) {
-          _message = 'Online update unavailable. Using the verified offline starter.';
+          _message = 'Online download unavailable. Using the verified offline starter.';
         }
       });
-      if (confirmProfile) {
-        unawaited(_syncPlayerProfileToSave(profile));
-      }
-    } on Exception catch (error) {
+      unawaited(_syncPlayerProfileToSave(profile));
+    } catch (error) {
       if (!mounted) return;
       setState(() {
         _isPackageLoading = false;
         _packageError =
             'GTN2 could not verify its game resources. ${error.toString()}';
       });
+    }
+  }
+
+  Future<void> _refreshGamePackageInBackground(
+    GamePackageRemoteUpdater updater,
+  ) async {
+    try {
+      final result = await updater.refresh();
+      if (!result.updated || !mounted) return;
+      final package = await updater.loadActivePackage();
+      if (package == null) return;
+      await const GamePackageRuntime().validateEntryScript(package);
+      if (!mounted) return;
+      setState(() {
+        _loadedGamePackage = package;
+        _message =
+            'Game resources updated to package v${package.manifest.packageVersion}.';
+      });
+    } catch (error) {
+      // The active verified package remains usable when a background update fails.
+      debugPrint('GTN2 background package update skipped: $error');
     }
   }
 
