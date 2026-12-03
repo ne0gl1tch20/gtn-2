@@ -22,6 +22,7 @@ import 'core/legacy/legacy_systems_engine.dart';
 import 'core/liveops/live_ops_repository.dart';
 import 'core/numbers/big_number.dart';
 import 'core/packages/game_package_remote_updater.dart';
+import 'core/packages/game_package_runtime.dart';
 import 'core/packages/game_package_repository.dart';
 import 'core/packages/jui_screen_renderer.dart';
 import 'core/progression/progression_calculator.dart';
@@ -1063,6 +1064,7 @@ class _GameHomePageState extends State<GameHomePage>
         remoteFailure ??= error;
       }
       package ??= await const GamePackageRepository().loadBundledStarter();
+      await const GamePackageRuntime().validateEntryScript(package);
 
       var profile = _playerProfile;
       if (confirmProfile) {
