@@ -1012,8 +1012,7 @@ class _GameHomePageState extends State<GameHomePage>
       _packageError = null;
     });
     try {
-      final package = await const GamePackageRepository()
-          .loadBundledStarter();
+      final package = await const GamePackageRepository().loadBundledStarter();
       var profile = _playerProfile;
       if (confirmProfile) {
         profile = await _playerProfileStore.save(
@@ -1026,7 +1025,8 @@ class _GameHomePageState extends State<GameHomePage>
         _playerProfile = profile;
         _isPackageLoading = false;
         _packageError = null;
-        _message = 'Starter package v${package.manifest.packageVersion} verified.';
+        _message =
+            'Starter package v${package.manifest.packageVersion} verified.';
       });
       if (confirmProfile) {
         unawaited(_syncPlayerProfileToSave(profile));
@@ -1035,7 +1035,8 @@ class _GameHomePageState extends State<GameHomePage>
       if (!mounted) return;
       setState(() {
         _isPackageLoading = false;
-        _packageError = 'GTN2 could not verify its starter resources. ${error.toString()}';
+        _packageError =
+            'GTN2 could not verify its starter resources. ${error.toString()}';
       });
     }
   }

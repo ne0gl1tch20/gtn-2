@@ -94,7 +94,9 @@ class GamePackageManifest {
         json['entryScreen'] is! String ||
         json['totalBytes'] is! int ||
         json['files'] is! List) {
-      throw const FormatException('Unsupported or malformed game package manifest.');
+      throw const FormatException(
+        'Unsupported or malformed game package manifest.',
+      );
     }
 
     final files = (json['files'] as List)
@@ -121,9 +123,7 @@ class GamePackageManifest {
         paths.length != files.length ||
         !RegExp(r'^[a-zA-Z0-9_.-]+(?:\.[a-zA-Z0-9_.-]+)*$')
             .hasMatch(entryScreen) ||
-        !files.any(
-          (file) => file.kind == GamePackageFileKind.ui,
-        )) {
+        !files.any((file) => file.kind == GamePackageFileKind.ui)) {
       throw const FormatException('Game package manifest failed validation.');
     }
 
@@ -156,16 +156,14 @@ class LoadedGamePackage {
 class GamePackageRepository {
   const GamePackageRepository();
 
-  Future<LoadedGamePackage> loadBundledStarter({
-    AssetBundle? bundle,
-  }) async {
+  Future<LoadedGamePackage> loadBundledStarter({AssetBundle? bundle}) async {
     final assets = bundle ?? rootBundle;
-    final manifestText = await assets.loadString(
-      '${_assetRoot}manifest.json',
-    );
+    final manifestText = await assets.loadString('${_assetRoot}manifest.json');
     final decoded = jsonDecode(manifestText);
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Bundled package manifest must be an object.');
+      throw const FormatException(
+        'Bundled package manifest must be an object.',
+      );
     }
     final manifest = GamePackageManifest.fromJson(decoded);
     final loadedFiles = <String, String>{};
@@ -177,7 +175,9 @@ class GamePackageRepository {
       final bytes = utf8.encode(content);
       if (bytes.length != file.bytes ||
           sha256.convert(bytes).toString() != file.sha256) {
-        throw FormatException('Bundled package file failed integrity check: ${file.path}');
+        throw FormatException(
+          'Bundled package file failed integrity check: ${file.path}',
+        );
       }
 
       switch (file.kind) {
@@ -194,7 +194,9 @@ class GamePackageRepository {
         case GamePackageFileKind.localization:
           final data = jsonDecode(content);
           if (data is! Map<String, dynamic> || data['schemaVersion'] != 1) {
-            throw FormatException('Invalid package JSON document: ${file.path}');
+            throw FormatException(
+              'Invalid package JSON document: ${file.path}',
+            );
           }
           break;
         case GamePackageFileKind.image:
@@ -223,7 +225,11 @@ bool _isSafePackagePath(String path) {
       path.startsWith('/') ||
       path.contains('\\') ||
       path.contains(':') ||
-      path.split('/').any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
+      path
+          .split('/')
+          .any(
+            (segment) => segment.isEmpty || segment == '.' || segment == '..',
+          )) {
     return false;
   }
   return RegExp(r'^[a-zA-Z0-9_./-]+$').hasMatch(path);

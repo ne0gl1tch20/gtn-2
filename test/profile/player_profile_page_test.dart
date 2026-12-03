@@ -22,7 +22,6 @@ void main() {
     expect(PlayerProfile.fromJson(profile.toJson()).profileId, 'profile-123');
   });
 
-
   test('profile schema v3 preserves resource confirmation state', () {
     final profile = PlayerProfile(
       username: 'Player One',

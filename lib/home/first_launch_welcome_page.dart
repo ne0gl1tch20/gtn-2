@@ -37,20 +37,37 @@ class FirstLaunchWelcomePage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(26),
                         border: Border.all(color: Colors.white24),
                       ),
-                      child: const Icon(Icons.tag_rounded, color: Colors.white, size: 42),
+                      child: const Icon(
+                        Icons.tag_rounded,
+                        color: Colors.white,
+                        size: 42,
+                      ),
                     ),
                     const SizedBox(height: 30),
-                    Text('WELCOME TO', style: theme.textTheme.labelLarge?.copyWith(
-                      color: const Color(0xFFB8B7FF), letterSpacing: 3, fontWeight: FontWeight.w900,
-                    )),
+                    Text(
+                      'WELCOME TO',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: const Color(0xFFB8B7FF),
+                        letterSpacing: 3,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text('GTN2', style: theme.textTheme.displayLarge?.copyWith(
-                      color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: -2,
-                    )),
+                    Text(
+                      'GTN2',
+                      style: theme.textTheme.displayLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -2,
+                      ),
+                    ),
                     const SizedBox(height: 14),
                     Text(
                       'A fresh number-guessing game. Make smart guesses, earn Money, unlock upgrades and build your momentum.',
-                      style: theme.textTheme.titleMedium?.copyWith(color: Colors.white70, height: 1.45),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: Colors.white70,
+                        height: 1.45,
+                      ),
                     ),
                     const SizedBox(height: 34),
                     FilledButton(
@@ -63,9 +80,13 @@ class FirstLaunchWelcomePage extends StatelessWidget {
                       child: const Text('GET STARTED'),
                     ),
                     const SizedBox(height: 14),
-                    Text('Your progress stays on this device. No account required.',
+                    Text(
+                      'Your progress stays on this device. No account required.',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(color: Colors.white54)),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white54,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -76,7 +97,6 @@ class FirstLaunchWelcomePage extends StatelessWidget {
     );
   }
 }
-
 
 class ResourceDownloadConfirmationPage extends StatelessWidget {
   const ResourceDownloadConfirmationPage({
@@ -106,18 +126,26 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                 children: [
                   const Icon(Icons.cloud_download_rounded, size: 58),
                   const SizedBox(height: 24),
-                  Text('DOWNLOAD GAME RESOURCES', style: theme.textTheme.labelLarge?.copyWith(
-                    letterSpacing: 1.8, fontWeight: FontWeight.w900,
-                  )),
+                  Text(
+                    'DOWNLOAD GAME RESOURCES',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      letterSpacing: 1.8,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                   const SizedBox(height: 10),
-                  Text('Ready to prepare GTN2?', style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  )),
+                  Text(
+                    'Ready to prepare GTN2?',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'GTN2 will verify its bundled starter package first. It includes the first playable screen, economy rules, upgrade catalog and English strings. It works offline; online package updates will be added separately.',
                     style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant, height: 1.45,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.45,
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -131,7 +159,11 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                       children: [
                         Icon(Icons.offline_bolt_rounded),
                         SizedBox(width: 12),
-                        Expanded(child: Text('Bundled starter package · available offline')),
+                        Expanded(
+                          child: Text(
+                            'Bundled starter package · available offline',
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -154,7 +186,9 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Text(
-                        loading ? 'VERIFYING STARTER PACKAGE…' : 'VERIFY AND CONTINUE',
+                        loading
+                            ? 'VERIFYING STARTER PACKAGE…'
+                            : 'VERIFY AND CONTINUE',
                       ),
                     ),
                   ),

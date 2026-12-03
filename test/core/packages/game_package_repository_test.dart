@@ -76,10 +76,7 @@ void main() {
       final files = json['files'] as List<dynamic>;
       (files.first as Map<String, dynamic>)['path'] = '../outside.jui';
 
-      expect(
-        () => GamePackageManifest.fromJson(json),
-        throwsFormatException,
-      );
+      expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
     });
 
     test('rejects a runtime API mismatch', () {
@@ -96,30 +93,31 @@ void main() {
       final files = json['files'] as List<dynamic>;
       files.add(Map<String, dynamic>.from(files.first as Map));
 
-      expect(
-        () => GamePackageManifest.fromJson(json),
-        throwsFormatException,
+      expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
+    });
+  });
+
+  test(
+    'loads and verifies the bundled starter package and JUI entry screen',
+    () async {
+      final bundle = _MemoryAssetBundle({
+        'assets/game_package/manifest.json': _manifest,
+        'assets/game_package/screens/game_play.jui': _screen,
+        'assets/game_package/content/economy.json': _economy,
+        'assets/game_package/content/upgrades.json': _upgrades,
+        'assets/game_package/localization/en_us.json': _locale,
+      });
+
+      final package = await const GamePackageRepository().loadBundledStarter(
+        bundle: bundle,
       );
-    });
-  });
 
-  test('loads and verifies the bundled starter package and JUI entry screen', () async {
-    final bundle = _MemoryAssetBundle({
-      'assets/game_package/manifest.json': _manifest,
-      'assets/game_package/screens/game_play.jui': _screen,
-      'assets/game_package/content/economy.json': _economy,
-      'assets/game_package/content/upgrades.json': _upgrades,
-      'assets/game_package/localization/en_us.json': _locale,
-    });
-
-    final package = await const GamePackageRepository()
-        .loadBundledStarter(bundle: bundle);
-
-    expect(package.isBundledStarter, isTrue);
-    expect(package.manifest.packageVersion, 1);
-    expect(package.entryScreen.id, 'game.play');
-    expect(package.files, hasLength(4));
-  });
+      expect(package.isBundledStarter, isTrue);
+      expect(package.manifest.packageVersion, 1);
+      expect(package.entryScreen.id, 'game.play');
+      expect(package.files, hasLength(4));
+    },
+  );
 
   test('rejects a bundled file whose bytes do not match its digest', () async {
     final bundle = _MemoryAssetBundle({
