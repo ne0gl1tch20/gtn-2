@@ -80,8 +80,9 @@ class GamePackageRemoteUpdater {
     }
 
     _httpClient.connectionTimeout = const Duration(seconds: 10);
+    final support = await _supportDirectory();
     final root = Directory(
-      '${(await _supportDirectory()).path}${Platform.pathSeparator}gtn2-packages',
+      '${support.path}${Platform.pathSeparator}gtn2-packages',
     );
     await root.create(recursive: true);
     final envelopeBytes = await _readResponse(
@@ -100,7 +101,9 @@ class GamePackageRemoteUpdater {
     if (manifest.files.length > maxFileCount ||
         manifest.files.any((file) => file.bytes > maxFileBytes) ||
         manifest.totalBytes > maxPackageBytes) {
-      throw const FormatException('Package exceeds the remote delivery limits.');
+      throw const FormatException(
+        'Package exceeds the remote delivery limits.',
+      );
     }
 
     final active = await _readActivePackage(root);
@@ -123,7 +126,9 @@ class GamePackageRemoteUpdater {
               highWater.$2,
             ) <
             0) {
-      throw const FormatException('Package is older than the accepted version.');
+      throw const FormatException(
+        'Package is older than the accepted version.',
+      );
     }
     if (active != null &&
         highWater != null &&
@@ -193,8 +198,12 @@ class GamePackageRemoteUpdater {
             'Package integrity check failed for ${file.path}.',
           );
         }
+        final relativePath = file.path.replaceAll(
+          '/',
+          Platform.pathSeparator,
+        );
         final target = File(
-          '${staging.path}${Platform.pathSeparator}${file.path.replaceAll('/', Platform.pathSeparator)}',
+          '${staging.path}${Platform.pathSeparator}$relativePath',
         );
         await target.parent.create(recursive: true);
         await target.writeAsBytes(bytes, flush: true);
@@ -339,8 +348,12 @@ class GamePackageRemoteUpdater {
   ) async {
     var entryFound = false;
     for (final file in manifest.files) {
+      final relativePath = file.path.replaceAll(
+        '/',
+        Platform.pathSeparator,
+      );
       final path = File(
-        '${directory.path}${Platform.pathSeparator}${file.path.replaceAll('/', Platform.pathSeparator)}',
+        '${directory.path}${Platform.pathSeparator}$relativePath',
       );
       if (!await path.exists() || await path.length() != file.bytes) {
         throw FormatException('Staged package is missing ${file.path}.');
@@ -445,7 +458,17 @@ class GamePackageRemoteUpdater {
     final outer = _DerReader(reader.readElement(0x30));
     final algorithm = _DerReader(outer.readElement(0x30));
     final algorithmOid = algorithm.readElement(0x06);
-    const rsaEncryptionOid = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+    const rsaEncryptionOid = [
+      0x2a,
+      0x86,
+      0x48,
+      0x86,
+      0xf7,
+      0x0d,
+      0x01,
+      0x01,
+      0x01,
+    ];
     if (!_bytesEqual(algorithmOid, rsaEncryptionOid)) {
       throw const FormatException('Package signing key is not an RSA key.');
     }
