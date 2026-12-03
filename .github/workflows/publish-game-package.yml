@@ -33,6 +33,17 @@ jobs:
           python --version
           openssl version
 
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Validate the checked-in package with the app runtime
+        run: |
+          flutter pub get
+          flutter test test/core/packages/game_package_repository_test.dart
+
+
       - name: Require signing keypair
         env:
           GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM }}
