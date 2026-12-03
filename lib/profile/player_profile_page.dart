@@ -16,6 +16,7 @@ class PlayerProfile {
     this.customAvatarPath,
     this.profileId = '',
     this.setupComplete = false,
+    this.resourcesConfirmed = false,
   });
 
   final String username;
@@ -25,6 +26,7 @@ class PlayerProfile {
   final String? customAvatarPath;
   final String profileId;
   final bool setupComplete;
+  final bool resourcesConfirmed;
 
   static String generateId() {
     final random = Random.secure();
@@ -44,6 +46,7 @@ class PlayerProfile {
     String? customAvatarPath,
     String? profileId,
     bool? setupComplete,
+    bool? resourcesConfirmed,
     bool clearCustomAvatar = false,
     bool clearCustomAvatarData = false,
   }) {
@@ -59,11 +62,12 @@ class PlayerProfile {
           : customAvatarPath ?? this.customAvatarPath,
       profileId: profileId ?? this.profileId,
       setupComplete: setupComplete ?? this.setupComplete,
+      resourcesConfirmed: resourcesConfirmed ?? this.resourcesConfirmed,
     );
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': 2,
+    'schemaVersion': 3,
     'username': username,
     'bio': bio,
     'avatarId': avatarId,
@@ -71,6 +75,7 @@ class PlayerProfile {
     if (customAvatarData != null) 'customAvatarData': customAvatarData,
     'profileId': profileId,
     'setupComplete': setupComplete,
+    'resourcesConfirmed': resourcesConfirmed,
   };
 
   factory PlayerProfile.fromJson(Map<String, dynamic> json) {
@@ -82,6 +87,7 @@ class PlayerProfile {
     final profileId = json['profileId'] ?? '';
     final setupComplete =
         json['setupComplete'] ?? (username is String && username.isNotEmpty);
+    final resourcesConfirmed = json['resourcesConfirmed'] ?? false;
     if (username is! String ||
         username.length > 20 ||
         bio is! String ||
@@ -94,7 +100,8 @@ class PlayerProfile {
         customAvatarPath != null && customAvatarPath is! String ||
         profileId is! String ||
         profileId.length > 80 ||
-        setupComplete is! bool) {
+        setupComplete is! bool ||
+        resourcesConfirmed is! bool) {
       throw const FormatException('Invalid player profile.');
     }
     return PlayerProfile(
@@ -105,6 +112,7 @@ class PlayerProfile {
       customAvatarPath: customAvatarPath as String?,
       profileId: profileId.isEmpty ? generateId() : profileId,
       setupComplete: setupComplete,
+      resourcesConfirmed: resourcesConfirmed,
     );
   }
 }
