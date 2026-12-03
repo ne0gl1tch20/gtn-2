@@ -6,13 +6,15 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:jarrlyyui_language/jarrlyyui_language.dart';
 
+import '../scripting/lua_sandbox.dart';
+
 const String gtn2GamePackageId = 'com.jarrlyyy.guessthenumber.game';
 const int gtn2RuntimeApi = 1;
 const int _maxPackageBytes = 20 * 1024 * 1024;
 const int _maxFileBytes = 5 * 1024 * 1024;
 const String _assetRoot = 'assets/game_package/';
 
-enum GamePackageFileKind { ui, catalog, localization, image, audio, font }
+enum GamePackageFileKind { ui, catalog, localization, lua, image, audio, font }
 
 class GamePackageFile {
   const GamePackageFile({
@@ -206,6 +208,12 @@ class GamePackageRepository {
             );
           }
           break;
+        case GamePackageFileKind.lua:
+          await const LuaSandbox().validate(
+            scriptId: file.path,
+            source: content,
+          );
+          break;
         case GamePackageFileKind.image:
         case GamePackageFileKind.audio:
         case GamePackageFileKind.font:
@@ -269,6 +277,14 @@ class GamePackageRepository {
               'Invalid package JSON document: ${file.path}',
             );
           }
+          loadedFiles[file.path] = content;
+          break;
+        case GamePackageFileKind.lua:
+          final content = utf8.decode(bytes);
+          await const LuaSandbox().validate(
+            scriptId: file.path,
+            source: content,
+          );
           loadedFiles[file.path] = content;
           break;
         case GamePackageFileKind.image:
