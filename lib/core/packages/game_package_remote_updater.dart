@@ -149,9 +149,8 @@ class GamePackageRemoteUpdater {
 
     var receivedTotal = 0;
     try {
-      await File(
-        '${staging.path}${Platform.pathSeparator}signed_manifest.json',
-      ).writeAsBytes(envelopeBytes, flush: true);
+      await File('${staging.path}${Platform.pathSeparator}signed_manifest.json')
+          .writeAsBytes(envelopeBytes, flush: true);
       final baseUri = manifestUri.resolve('./');
       for (final file in manifest.files) {
         if (isCancelled?.call() ?? false) {
@@ -262,7 +261,8 @@ class GamePackageRemoteUpdater {
         .toList();
     final candidates = <(int, int, String)>[];
     for (final file in files) {
-      final match = RegExp(r'^active-(\d+)-(\d+)\.json$').firstMatch(file.uri.pathSegments.last);
+      final match = RegExp(r'^active-(\d+)-(\d+)\.json$')
+          .firstMatch(file.uri.pathSegments.last);
       if (match == null) continue;
       final version = int.tryParse(match.group(1)!);
       final revision = int.tryParse(match.group(2)!);
@@ -300,9 +300,7 @@ class GamePackageRemoteUpdater {
         // Ignore corrupt pointers and fall back to the previous verified one.
       }
     }
-    candidates.sort(
-      (a, b) => _compareVersion(b.$1, b.$2, a.$1, a.$2),
-    );
+    candidates.sort((a, b) => _compareVersion(b.$1, b.$2, a.$1, a.$2));
     return candidates.isEmpty ? null : candidates.first;
   }
 
@@ -314,7 +312,8 @@ class GamePackageRemoteUpdater {
         .toList();
     (int, int)? highest;
     for (final file in files) {
-      final match = RegExp(r'^high-water-(\d+)-(\d+)\.txt$').firstMatch(file.uri.pathSegments.last);
+      final match = RegExp(r'^high-water-(\d+)-(\d+)\.txt$')
+          .firstMatch(file.uri.pathSegments.last);
       if (match == null) continue;
       final version = int.tryParse(match.group(1)!);
       final revision = int.tryParse(match.group(2)!);
@@ -333,9 +332,7 @@ class GamePackageRemoteUpdater {
     String fileName,
     String contents,
   ) async {
-    final destination = File(
-      '${root.path}${Platform.pathSeparator}$fileName',
-    );
+    final destination = File('${root.path}${Platform.pathSeparator}$fileName');
     if (await destination.exists()) {
       if (await destination.readAsString() == contents) return;
       await destination.delete();
@@ -400,9 +397,7 @@ class GamePackageRemoteUpdater {
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json, */*');
     request.headers.set(HttpHeaders.userAgentHeader, 'GTN2-GamePackage/1');
-    final response = await request.close().timeout(
-      const Duration(seconds: 20),
-    );
+    final response = await request.close().timeout(const Duration(seconds: 20));
     if (response.statusCode != HttpStatus.ok) {
       throw HttpException(
         'Package server returned HTTP ${response.statusCode}.',
@@ -436,10 +431,7 @@ class GamePackageRemoteUpdater {
     final algorithm = RsaSsaPkcs1v15(Sha256());
     final valid = await algorithm.verify(
       payload,
-      signature: Signature(
-        base64.decode(signatureBase64),
-        publicKey: key,
-      ),
+      signature: Signature(base64.decode(signatureBase64), publicKey: key),
     );
     if (!valid) {
       throw const FormatException('Package manifest signature is invalid.');
