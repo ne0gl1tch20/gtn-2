@@ -116,7 +116,7 @@ jobs:
         run: flutter pub get
       - name: Build Android debug APK
         env:
-          GTN2_GAME_PACKAGE_MANIFEST_URL: ${{ vars.GTN2_GAME_PACKAGE_MANIFEST_URL }}
+          GTN2_GAME_PACKAGE_MANIFEST_URL: ${{ vars.GTN2_GAME_PACKAGE_MANIFEST_URL || 'https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json' }}
           GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64: ${{ vars.GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64 }}
         run: >
           flutter build apk --debug
@@ -166,7 +166,7 @@ jobs:
         run: flutter pub get
       - name: Build Windows debug app
         env:
-          GTN2_GAME_PACKAGE_MANIFEST_URL: ${{ vars.GTN2_GAME_PACKAGE_MANIFEST_URL }}
+          GTN2_GAME_PACKAGE_MANIFEST_URL: ${{ vars.GTN2_GAME_PACKAGE_MANIFEST_URL || 'https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json' }}
           GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64: ${{ vars.GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64 }}
         run: flutter build windows --debug --dart-define=GTN2_GAME_PACKAGE_MANIFEST_URL="$env:GTN2_GAME_PACKAGE_MANIFEST_URL" --dart-define=GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64="$env:GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64"
       - name: Package portable Windows debug build
