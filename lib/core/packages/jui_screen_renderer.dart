@@ -14,12 +14,14 @@ class JuiScreenRenderer extends StatelessWidget {
     super.key,
     required this.package,
     required this.bindings,
+    this.inputControllers = const {},
     required this.onAction,
     required this.onBindingChanged,
   });
 
   final LoadedGamePackage package;
   final Map<String, Object?> bindings;
+  final Map<String, TextEditingController> inputControllers;
   final ValueChanged<String> onAction;
   final void Function(String binding, Object? value) onBindingChanged;
 
@@ -135,9 +137,9 @@ class JuiScreenRenderer extends StatelessWidget {
       case 'input':
         final binding = node.binding!;
         final type = node.type ?? 'text';
-        return TextFormField(
+        return TextField(
           key: ValueKey(node.id),
-          initialValue: bindings[binding]?.toString() ?? '',
+          controller: inputControllers[binding],
           keyboardType: type == 'integer' || type == 'number'
               ? const TextInputType.numberWithOptions(decimal: true)
               : TextInputType.text,
