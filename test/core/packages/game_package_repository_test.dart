@@ -109,8 +109,8 @@ void main() {
     test(
       'rejects a GitHub release tag that does not match package version',
       () {
-      final json = jsonDecode(_manifest) as Map<String, dynamic>;
-      json['releaseTag'] = 'game-v2-r1';
+        final json = jsonDecode(_manifest) as Map<String, dynamic>;
+        json['releaseTag'] = 'game-v2-r1';
 
         expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
       },
