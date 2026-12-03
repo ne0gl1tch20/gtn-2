@@ -67,6 +67,7 @@ jobs:
               assert len(data) == item["bytes"], item["assetName"]
               assert hashlib.sha256(data).hexdigest() == item["sha256"], item["assetName"]
           assert manifest["files"]
+          assert manifest["releaseTag"] == "game-v1-r1"
           PY
           openssl dgst -sha256 -verify "$temp_dir/public.pem" -signature "$temp_dir/signature.bin" "$temp_dir/payload.json"
       - uses: subosito/flutter-action@v2
