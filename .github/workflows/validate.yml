@@ -46,6 +46,11 @@ jobs:
         run: git restore -- analysis_options.yaml
       - name: Verify Dart formatting
         run: dart format --output=none --set-exit-if-changed .
+      - name: Diagnose formatter output
+        if: failure()
+        run: |
+          dart format test/core/packages/game_package_runtime_test.dart
+          git diff -- test/core/packages/game_package_runtime_test.dart
       - name: Analyze
         run: flutter analyze --fatal-infos
 
