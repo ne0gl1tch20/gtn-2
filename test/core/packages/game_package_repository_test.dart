@@ -61,9 +61,9 @@ void main() {
   test(
     'validates the checked-in starter package before release publishing',
     () async {
-    final package = await const GamePackageRepository().loadBundledStarter();
+      final package = await const GamePackageRepository().loadBundledStarter();
 
-    expect(package.entryScreen.id, 'game.play');
+      expect(package.entryScreen.id, 'game.play');
       expect(package.manifest.files, isNotEmpty);
     },
   );
@@ -104,6 +104,7 @@ void main() {
 
       expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
     });
+
     test('preserves safe flattened GitHub Release asset names', () {
       final json = jsonDecode(_manifest) as Map<String, dynamic>;
       final files = json['files'] as List<dynamic>;
