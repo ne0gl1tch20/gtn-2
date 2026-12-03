@@ -63,20 +63,36 @@ The game package is independently versioned from the app. Its manifest records p
 
 ## Current implementation snapshot — 2026-12-03
 
-- [x] New first-launch welcome screen is wired into the app.
-- [x] Existing profile creation is the profile-selection/setup step.
-- [x] Resource-confirmation completion is persisted in player-profile schema v3; schema v1/v2 profiles still load.
-- [x] New incremental play surface replaces the previous dashboard as the default post-setup screen.
-- [x] Compact navigation exposes Play, Upgrades, Prestige, Statistics and Settings.
-- [x] Widget/profile tests added for the new surfaces and resource-confirmation persistence.
-- [x] Package tests cover compatible manifests, runtime mismatch, duplicate paths, traversal rejection, JUI parsing and SHA-256 tamper detection.
-- [x] Bundled starter package manifest, bounded path/size/schema validation, SHA-256 file verification and JUI entry-screen parsing are implemented.
-- [x] First-launch confirmation now verifies the bundled package before completing profile setup; returning profiles reload and verify the local starter package.
-- [x] Remote package updater foundation added: HTTPS-only same-origin manifest/file requests, RSA-SHA256 signed-envelope verification using a build-configured DER public key, manifest/runtime/size/path validation, streamed file transfer with progress and cancellation callbacks, per-file SHA-256 checks, staged JUI/JSON validation, immutable activation records, anti-rollback high-water records and fallback to the latest verified prior package. Covered by fail-closed configuration/HTTPS tests; full network integration tests remain open.
-- [ ] Language/accessibility/audio setup screens are not implemented yet.
-- [ ] The remote updater is not yet wired into the first-launch resource screen or returning-profile startup. Build-time package URL/public key configuration and player-visible transfer progress/retry controls remain to be connected.
-- [ ] The new UI still calls the existing legacy-heavy gameplay orchestration. Retired systems have not yet been removed from calculations/save migration.
-- [x] Bundled-package slice CI passed in run 47075346512: format/analyze, Flutter tests, Android debug APK and Windows desktop debug build. Windows release installer was skipped by workflow configuration. The new remote-updater foundation was added after that run and still requires fresh CI validation.
+### Runtime foundation
+
+- [x] GTN2 welcome screen and local profile creation are wired into first launch.
+- [x] Resource confirmation is persisted in player-profile schema v3; schema v1/v2 profiles still load.
+- [x] Bundled recovery package manifest, path/size/schema validation, exact byte checks and SHA-256 verification are implemented.
+- [x] Remote package updater verifies signed RSA-SHA256 envelopes, enforces HTTPS/same-origin delivery, stages downloads, reports byte progress, supports cancellation, validates JUI/JSON/Lua files and records anti-rollback metadata.
+- [x] First-run resource setup invokes remote package delivery and exposes progress/cancel controls, then falls back to the verified bundled recovery package when remote delivery is unavailable.
+- [x] Returning startup loads a verified installed package or the bundled recovery package before starting a background update check.
+- [x] JUI v1 screens render through native Flutter widgets; package actions are dispatched through the Dart host allowlist.
+- [x] The bundled package includes a Lua entry contract that is syntax-validated and executed inside the isolate-backed sandbox with no host capabilities.
+- [x] A package publishing tool generates file metadata/hashes and signs the exact manifest payload using an external RSA private key.
+- [x] Android/Windows validation and debug workflows pass the package manifest URL and public verification key as optional Dart defines.
+- [x] Package runtime tests cover the bundled Lua entry contract; package repository and updater tests cover the existing validation/fail-closed behavior.
+
+### Still open before the actual game build
+
+- [ ] Configure and deploy a real HTTPS package feed and set repository variables `GTN2_GAME_PACKAGE_MANIFEST_URL` and `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`. No production server or signing key is included.
+- [ ] Add end-to-end network tests for successful install, interruption, cancellation, invalid signature/hash, downgrade, incompatible runtime, corrupt activation record and rollback.
+- [ ] Add a real multi-profile selector and isolate each profile's game save. Current profile storage is a single local profile.
+- [ ] Add optional language/accessibility/audio setup screens.
+- [ ] Expand the JUI widget set only when required by real game screens; keep the renderer bounded and native.
+- [ ] Define the production Lua content API and host commands. Lua must remain sandboxed and cannot directly mutate currency, guesses, saves or purchases.
+- [ ] Rebuild the actual incremental loop: guessing, Money rewards, upgrade purchases, streak/range progression and persistence.
+- [ ] Replace the current legacy-heavy gameplay orchestration with the new economy engine.
+- [ ] Rebuild automation, milestones and prestige around the guessing loop.
+- [ ] Migrate legacy saves safely, preserve backups and remove retired RPG effects from active calculations.
+- [ ] Retire unused RPG routes, currencies, relics, traits, talent trees, bosses, Lucky Stake and bot progression after migration tests pass.
+- [ ] Verify the full runtime and game package on Android and Windows, including airplane mode, low storage, interrupted downloads and package rollback.
+
+The bundled package is a runtime smoke test, not the finished game. The current main screen is package-driven, but the incremental economy rebuild and legacy-system retirement are deliberately the next phase. Do not mark this product complete from a successful package load or build alone.
 
 ## Current baseline and known reuse
 
