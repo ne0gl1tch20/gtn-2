@@ -110,6 +110,10 @@ class GamePackageManifest {
         .map(GamePackageFile.fromJson)
         .toList(growable: false);
     final paths = files.map((file) => file.path).toSet();
+    final assetNames = files
+        .where((file) => file.assetName != null)
+        .map((file) => file.assetName)
+        .toSet();
     final computedBytes = files.fold<int>(0, (sum, file) => sum + file.bytes);
     final minApi = json['minRuntimeApi'] as int;
     final maxApi = json['maxRuntimeApi'] as int;
@@ -128,6 +132,7 @@ class GamePackageManifest {
         totalBytes > _maxPackageBytes ||
         computedBytes != totalBytes ||
         paths.length != files.length ||
+        assetNames.length != files.where((file) => file.assetName != null).length ||
         !RegExp(r'^[a-zA-Z0-9_.-]+(?:\.[a-zA-Z0-9_.-]+)*$')
             .hasMatch(entryScreen) ||
         !files.any((file) => file.kind == GamePackageFileKind.ui)) {
