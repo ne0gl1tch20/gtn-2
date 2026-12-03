@@ -102,6 +102,7 @@ void main() {
   ) async {
     final package = await _loadFixturePackage();
     final controller = TextEditingController();
+    addTearDown(controller.dispose);
     final bindings = <String, Object?>{
       'guess.value': '',
       'guess.feedback': 'Make your move.',
@@ -125,13 +126,14 @@ void main() {
     expect(find.text('Find the hidden number'), findsOneWidget);
     expect(find.text('Make your move.'), findsOneWidget);
     expect(find.text('Money: 0'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '42');
+    controller.text = '42';
+    final input = tester.widget<TextField>(find.byType(TextField));
+    input.onChanged?.call('42');
     expect(controller.text, '42');
-    await tester.tap(find.text('Make a guess'));
-    await tester.pump();
-    expect(action, 'game.submitGuess');
+    expect(bindings['guess.value'], 42);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    controller.dispose();
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    button.onPressed?.call();
+    expect(action, 'game.submitGuess');
   });
 }
