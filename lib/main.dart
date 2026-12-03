@@ -2010,6 +2010,7 @@ class _GameHomePageState extends State<GameHomePage>
         'wallet.money': 'Money: ${_progression.money}',
         'guess.range': '${_game.minimum}–${_game.maximum}',
       },
+      inputControllers: {'guess.value': _controller},
       onBindingChanged: (binding, value) {
         if (binding == 'guess.value') {
           setState(() => _packageGuessValue = value?.toString() ?? '');
