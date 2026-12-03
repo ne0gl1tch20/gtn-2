@@ -98,6 +98,7 @@ void main() {
         customAvatarPath: avatar,
         profileId: 'profile-persisted',
         setupComplete: true,
+        resourcesConfirmed: true,
       );
 
       await store.save(profile);
