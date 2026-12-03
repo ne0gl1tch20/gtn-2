@@ -409,7 +409,9 @@ class GamePackageRemoteUpdater {
     HttpClientResponse response;
     for (var redirectCount = 0; ; redirectCount++) {
       if (!visited.add(requestUri.toString())) {
-        throw const FormatException('Package download redirect loop rejected.');
+        throw const FormatException(
+          'Package download redirect loop rejected.',
+        );
       }
       final request = await _httpClient.getUrl(requestUri);
       request.followRedirects = false;
