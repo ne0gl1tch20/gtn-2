@@ -5,17 +5,17 @@ import 'package:gtn_2/data/resources/game_package_store.dart';
 
 void main() {
   late Directory temporaryRoot;
+  late Directory packageRoot;
   late GamePackageStore store;
 
   setUp(() async {
     temporaryRoot = await Directory.systemTemp.createTemp(
       'gtn2-package-store-',
     );
-    store = GamePackageStore(
-      root: Directory(
-        [temporaryRoot.path, 'packages'].join(Platform.pathSeparator),
-      ),
+    packageRoot = Directory(
+      [temporaryRoot.path, 'packages'].join(Platform.pathSeparator),
     );
+    store = GamePackageStore(root: packageRoot);
   });
 
   tearDown(() async {
@@ -29,7 +29,7 @@ void main() {
     String version,
   ) async {
     final directory = Directory(
-      [storeRootPath(), 'versions', directoryName].join(Platform.pathSeparator),
+      [packageRoot.path, 'versions', directoryName].join(Platform.pathSeparator),
     );
     await directory.create(recursive: true);
     await File([directory.path, 'manifest.json'].join(Platform.pathSeparator))
@@ -44,8 +44,6 @@ void main() {
     );
   }
 
-  String storeRootPath() =>
-      [temporaryRoot.path, 'packages'].join(Platform.pathSeparator);
 
   test('starts with no active package and resolves offline to null', () async {
     expect((await store.load()).active, isNull);
