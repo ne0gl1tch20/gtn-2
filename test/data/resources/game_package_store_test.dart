@@ -45,7 +45,6 @@ void main() {
     );
   }
 
-
   test('starts with no active package and resolves offline to null', () async {
     expect((await store.load()).active, isNull);
     expect(await store.resolveActiveDirectory(), isNull);
