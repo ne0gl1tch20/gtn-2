@@ -201,7 +201,6 @@ class JuiScreenRenderer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = _localized('game.title');
     return Scaffold(
       appBar: AppBar(title: const Text('GTN2')),
       body: SafeArea(
