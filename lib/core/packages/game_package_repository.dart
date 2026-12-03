@@ -136,7 +136,8 @@ class GamePackageManifest {
         totalBytes > _maxPackageBytes ||
         computedBytes != totalBytes ||
         paths.length != files.length ||
-        assetNames.length != files.where((file) => file.assetName != null).length ||
+        assetNames.length !=
+            files.where((file) => file.assetName != null).length ||
         !RegExp(r'^[a-zA-Z0-9_.-]+(?:\.[a-zA-Z0-9_.-]+)*$')
             .hasMatch(entryScreen) ||
         !files.any((file) => file.kind == GamePackageFileKind.ui)) {
