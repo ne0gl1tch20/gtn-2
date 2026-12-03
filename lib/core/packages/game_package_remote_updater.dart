@@ -44,8 +44,7 @@ class GamePackageRemoteUpdater {
       'GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64',
     ),
   }) : _httpClient = httpClient ?? HttpClient(),
-       _supportDirectory =
-           supportDirectory ?? getApplicationSupportDirectory,
+       _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
        _manifestUrl = manifestUrl,
        _publicKeyBase64 = publicKeyBase64;
 
@@ -110,22 +109,22 @@ class GamePackageRemoteUpdater {
     final highWater = await _readHighWater(root);
     if (active != null &&
         _compareVersion(
-              manifest.packageVersion,
-              manifest.revision,
-              active.$1,
-              active.$2,
-            ) <
-            0) {
+          manifest.packageVersion,
+          manifest.revision,
+          active.$1,
+          active.$2,
+        ) <
+        0) {
       throw const FormatException('Package downgrade rejected.');
     }
     if (highWater != null &&
         _compareVersion(
-              manifest.packageVersion,
-              manifest.revision,
-              highWater.$1,
-              highWater.$2,
-            ) <
-            0) {
+          manifest.packageVersion,
+          manifest.revision,
+          highWater.$1,
+          highWater.$2,
+        ) <
+        0) {
       throw const FormatException(
         'Package is older than the accepted version.',
       );
@@ -133,18 +132,18 @@ class GamePackageRemoteUpdater {
     if (active != null &&
         highWater != null &&
         _compareVersion(
-              manifest.packageVersion,
-              manifest.revision,
-              active.$1,
-              active.$2,
-            ) ==
+          manifest.packageVersion,
+          manifest.revision,
+          active.$1,
+          active.$2,
+        ) ==
             0 &&
         _compareVersion(
-              manifest.packageVersion,
-              manifest.revision,
-              highWater.$1,
-              highWater.$2,
-            ) ==
+          manifest.packageVersion,
+          manifest.revision,
+          highWater.$1,
+          highWater.$2,
+        ) ==
             0) {
       return GamePackageUpdateResult(
         updated: false,
