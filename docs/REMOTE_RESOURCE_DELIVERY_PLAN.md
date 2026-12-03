@@ -27,11 +27,13 @@ GitHub Release: game-v1-r1
 
 The signed manifest includes each logical in-package path and the exact flat GitHub Release asset name. Flat names avoid relying on directory paths in release-asset URLs. The signed envelope and every referenced file are uploaded to the same release. Package version/revision assets are immutable; never replace an existing release's contents.
 
-The stable manifest URL is:
+The stable channel manifest lives at the fixed `game-stable` release tag:
 
 ```text
-https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json
+https://github.com/ne0gl1tch20/gtn-2/releases/download/game-stable/signed_manifest.json
 ```
+
+Each signed package manifest contains its immutable `releaseTag` (for example, `game-v1-r1`). Package files are downloaded from that versioned prerelease. The `game-stable` release contains only the current signed channel manifest and is updated last after the versioned release assets have been uploaded and re-downloaded for hash verification. This keeps app releases and game-content releases from competing for GitHub's generic `latest` release pointer.
 
 The updater follows only the expected GitHub release redirect chain: the repository's `github.com` release-download endpoint to GitHub's official release-asset storage hosts. It must reject HTTP, unrelated hosts, redirect loops, excess redirect hops and redirects to arbitrary third-party domains. The manifest signature and each file's byte length/SHA-256 remain authoritative.
 
@@ -77,7 +79,7 @@ The updater must allow the GitHub release redirect chain without weakening signa
 
 ## Release channels and rollback
 
-- The latest non-draft, non-prerelease release is the stable channel.
+- The fixed `game-stable` release is the stable channel pointer; versioned `game-vN-rN` releases are immutable prereleases.
 - A future preview channel can use prereleases and an explicit preview manifest URL.
 - Promote by publishing a new, higher version/revision release.
 - Roll back by publishing a new, higher revision containing the previous known-good content. Do not move the client high-water mark backward.
