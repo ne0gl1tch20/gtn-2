@@ -1,0 +1,10 @@
+screen "game.play" version 1 {
+  column id "play.root" gap 16 {
+    text id "play.title" key "game.title" style "headline"
+    text id "play.range" key "game.range" style "body"
+    input id "play.guess" bind "guess.value" type integer
+    button id "play.submit" key "game.guess" action "game.submitGuess"
+    text id "play.feedback" bind "guess.feedback" style "body"
+    text id "play.money" bind "wallet.money" style "value"
+  }
+}
