@@ -34,6 +34,8 @@ jobs:
         run: python scripts/verify_gtn1_assets.py
       - name: Audit locale coverage and hardcoded Flutter UI strings
         run: python scripts/validate_localization_contract.py
+      - name: Validate package publisher syntax
+        run: python -m py_compile tools/publish_game_package.py
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
