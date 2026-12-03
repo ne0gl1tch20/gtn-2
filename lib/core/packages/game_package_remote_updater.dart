@@ -35,7 +35,7 @@ class GamePackageUpdateResult {
 /// Downloads signed declarative content and bounded Lua scripts. Lua is only
 /// executed through the separately isolated package runtime.
 ///
-/// Configure both values at build time. An absent key or URL fails closed and
+/// Configure the public key at build time. An absent key fails closed and
 /// leaves the bundled starter package untouched.
 class GamePackageRemoteUpdater {
   GamePackageRemoteUpdater({
