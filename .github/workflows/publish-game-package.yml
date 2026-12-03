@@ -102,7 +102,7 @@ jobs:
             -signature "$RUNNER_TEMP/gtn2-signing/signature.bin" \
             "$RUNNER_TEMP/gtn2-signing/payload.json"
 
-      - name: Create immutable GitHub Release and upload package
+      - name: Create immutable package release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -119,9 +119,9 @@ jobs:
             --title "GTN2 Game Package v${{ inputs.version }} r${{ inputs.revision }}" \
             --notes-file release-notes.md \
             --target "$GITHUB_SHA" \
-            --latest
+            --prerelease
 
-      - name: Verify release asset inventory
+      - name: Verify immutable package release assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -132,3 +132,35 @@ jobs:
           while IFS= read -r asset; do
             grep -Fxq "$asset" release-assets.txt
           done < <(find published-package/release-assets -maxdepth 1 -type f -printf '%f\n')
+          mkdir -p "$RUNNER_TEMP/gtn2-release-download"
+          gh release download "$tag" --dir "$RUNNER_TEMP/gtn2-release-download"
+          PACKAGE_DIR="published-package" DOWNLOAD_DIR="$RUNNER_TEMP/gtn2-release-download" python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          package = Path(os.environ["PACKAGE_DIR"])
+          download = Path(os.environ["DOWNLOAD_DIR"])
+          manifest = json.loads((package / "manifest.json").read_text())
+          for item in manifest["files"]:
+              data = (download / item["assetName"]).read_bytes()
+              assert len(data) == item["bytes"], item["assetName"]
+              assert hashlib.sha256(data).hexdigest() == item["sha256"], item["assetName"]
+          PY
+
+      - name: Promote verified package through the stable channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view game-stable >/dev/null 2>&1; then
+            gh release create game-stable \
+              --title "GTN2 Stable Game Package Channel" \
+              --notes "Stable channel pointer. The signed manifest references the current immutable package release."
+          fi
+          gh release upload game-stable published-package/signed_manifest.json --clobber
+          mkdir -p "$RUNNER_TEMP/gtn2-stable-check"
+          gh release download game-stable \
+            --pattern signed_manifest.json \
+            --dir "$RUNNER_TEMP/gtn2-stable-check" \
+            --clobber
+          cmp published-package/signed_manifest.json "$RUNNER_TEMP/gtn2-stable-check/signed_manifest.json"
