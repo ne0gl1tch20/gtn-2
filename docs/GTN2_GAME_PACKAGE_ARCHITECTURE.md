@@ -92,25 +92,15 @@ Do not download Dart AOT/JIT, DEX, JAR, SO, native libraries or replacement app 
 
 ## Publishing and build configuration
 
-Create an RSA keypair outside the repository. Publish only the public key in the app build. Keep the private key in a secure signing environment.
+Game packages are hosted directly by **GitHub Releases**. No external package server, storage bucket or custom domain is required.
 
-Run the publisher:
+Create an RSA keypair once outside the repository. Store the PEM private key as the GitHub Actions repository secret `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM`. Store only the base64 DER SubjectPublicKeyInfo public key as repository variable `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`.
 
-~~~sh
-python tools/publish_game_package.py \
-  --source ./game-package \
-  --output ./published-package \
-  --private-key /secure/path/gtn2-package-private.pem \
-  --version 1 \
-  --revision 1
-~~~
+Run the GitHub Actions workflow `Publish Game Package` manually with a package version and immutable revision. It validates the source, signs the manifest, creates flattened release assets and publishes a release tagged `game-v<version>-r<revision>`. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write`.
 
-Serve `signed_manifest.json` and every listed package file from the same HTTPS directory. Configure these repository variables for CI builds:
+The stable manifest URL is `https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json`. The signed manifest maps each logical package path to its flat GitHub Release asset name. The updater accepts only HTTPS redirects from the repository release endpoint to GitHub's official `githubusercontent.com` asset hosts, then verifies the signature, exact lengths and SHA-256 hashes.
 
-- `GTN2_GAME_PACKAGE_MANIFEST_URL`: HTTPS URL to `signed_manifest.json`.
-- `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`: base64-encoded DER SubjectPublicKeyInfo public key.
-
-The validation and debug-build workflows pass these values through as Dart defines. If either value is absent, remote delivery fails closed and the bundled recovery package remains available. No live package server or production signing key is configured by this code change.
+Android/Windows builds embed the stable manifest URL and public key. The private key is never included in builds or package assets. If the public key is absent, remote delivery fails closed and the bundled recovery package remains available.
 
 ## Known boundaries before the actual game build
 
