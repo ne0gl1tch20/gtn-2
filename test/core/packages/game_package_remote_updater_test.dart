@@ -38,8 +38,7 @@ void main() {
 
     test('rejects manifest URLs containing embedded credentials', () async {
       final updater = GamePackageRemoteUpdater(
-        manifestUrl:
-            '***packages.example.test/manifest.json',
+        manifestUrl: '***packages.example.test/manifest.json',
         publicKeyBase64: 'not-used',
       );
 
