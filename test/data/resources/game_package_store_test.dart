@@ -38,7 +38,7 @@ void main() {
     return InstalledGamePackage(
       version: version,
       directoryName: directoryName,
-      manifestSha256: 'a' * 64,
+      manifestSha256: '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a',
       installedAtMillis: 1000,
       bootSuccessful: false,
     );
@@ -69,10 +69,9 @@ void main() {
     final confirmed = await store.load();
     expect(confirmed.active?.bootSuccessful, isTrue);
     expect(confirmed.lastKnownGood?.version, '2.0.0');
-    expect(
-      (await store.resolveActiveDirectory())?.exists(),
-      completion(isTrue),
-    );
+    final activeDirectory = await store.resolveActiveDirectory();
+    expect(activeDirectory, isNotNull);
+    expect(await activeDirectory!.exists(), isTrue);
   });
 
   test('preserves and restores last-known-good after a failed new boot', () async {
