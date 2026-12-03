@@ -175,8 +175,8 @@ class _GameHomePageState extends State<GameHomePage>
   Timer? _randomEventTimer;
   Timer? _randomEventBannerTimer;
   bool _randomEventRunning = false;
-  // ignore: unused_field
   // Legacy event banners are retained until the old event subsystem is removed.
+  // ignore: unused_field
   String? _randomEventMessage;
   Timer? _playtimeTimer;
   BigNumber _lastIncomeMeasurement = BigNumber.fromInt(0);
@@ -201,8 +201,8 @@ class _GameHomePageState extends State<GameHomePage>
   LoadedGamePackage? _loadedGamePackage;
   bool _isPackageLoading = false;
   String? _packageError;
-  // ignore: unused_field
   // Menu Studio preview state is retained while its old route is migrated.
+  // ignore: unused_field
   GameSettings? _menuStudioPreviewSettings;
   String _message = 'Make your move.';
 
@@ -669,8 +669,8 @@ class _GameHomePageState extends State<GameHomePage>
     await _persist();
   }
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openArcade() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -888,8 +888,8 @@ class _GameHomePageState extends State<GameHomePage>
     return _progression;
   }
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openWorldMap() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1445,8 +1445,8 @@ class _GameHomePageState extends State<GameHomePage>
     return _progression;
   }
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLiveOps() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1458,8 +1458,8 @@ class _GameHomePageState extends State<GameHomePage>
     );
   }
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLegacyPages() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1479,8 +1479,8 @@ class _GameHomePageState extends State<GameHomePage>
     _scheduleAutoClicker();
   }
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLegacySection(LegacySection section) async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1503,16 +1503,16 @@ class _GameHomePageState extends State<GameHomePage>
     _scheduleAutoClicker();
   }
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openSystems() => _openLegacySystems(LegacySystemsView.all);
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openMusic() => _openLegacySystems(LegacySystemsView.music);
 
-  // ignore: unused_element
   // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLuckyStake() =>
       _openLegacySystems(LegacySystemsView.luckyStake);
 
