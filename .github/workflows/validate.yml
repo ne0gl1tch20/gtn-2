@@ -36,6 +36,39 @@ jobs:
         run: python scripts/validate_localization_contract.py
       - name: Validate package publisher syntax
         run: python -m py_compile tools/publish_game_package.py
+      - name: Smoke-test GitHub Release package publisher
+        run: |
+          temp_dir="$(mktemp -d)"
+          mkdir -p "$temp_dir/source"
+          cp -R assets/game_package/content assets/game_package/localization assets/game_package/screens assets/game_package/scripts "$temp_dir/source/"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$temp_dir/private.pem"
+          python tools/publish_game_package.py \
+            --source "$temp_dir/source" \
+            --output "$temp_dir/published" \
+            --private-key "$temp_dir/private.pem" \
+            --version 1 \
+            --revision 1
+          openssl pkey -in "$temp_dir/private.pem" -pubout -out "$temp_dir/public.pem"
+          PACKAGE_DIR="$temp_dir/published" TEMP_DIR="$temp_dir" python - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          package = Path(os.environ["PACKAGE_DIR"])
+          temp = Path(os.environ["TEMP_DIR"])
+          envelope = json.loads((package / "signed_manifest.json").read_text())
+          (temp / "payload.json").write_bytes(base64.b64decode(envelope["payloadBase64"], validate=True))
+          (temp / "signature.bin").write_bytes(base64.b64decode(envelope["signatureBase64"], validate=True))
+          manifest = json.loads((package / "manifest.json").read_text())
+          for item in manifest["files"]:
+              asset = package / "release-assets" / item["assetName"]
+              data = asset.read_bytes()
+              assert len(data) == item["bytes"], item["assetName"]
+              assert hashlib.sha256(data).hexdigest() == item["sha256"], item["assetName"]
+          assert manifest["files"]
+          PY
+          openssl dgst -sha256 -verify "$temp_dir/public.pem" -signature "$temp_dir/signature.bin" "$temp_dir/payload.json"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
