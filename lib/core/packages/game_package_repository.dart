@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -144,13 +146,18 @@ class LoadedGamePackage {
   const LoadedGamePackage({
     required this.manifest,
     required this.files,
+    required this.binaryFiles,
     required this.entryScreen,
+    this.isBundledStarter = true,
+    this.packageDirectory,
   });
 
   final GamePackageManifest manifest;
   final Map<String, String> files;
+  final Map<String, Uint8List> binaryFiles;
   final JuiDocument entryScreen;
-  bool get isBundledStarter => true;
+  final bool isBundledStarter;
+  final Directory? packageDirectory;
 }
 
 class GamePackageRepository {
@@ -215,7 +222,73 @@ class GamePackageRepository {
     return LoadedGamePackage(
       manifest: manifest,
       files: Map.unmodifiable(loadedFiles),
+      binaryFiles: const {},
       entryScreen: entryScreen,
+    );
+  }
+
+  Future<LoadedGamePackage> loadInstalledPackage({
+    required Directory directory,
+    required GamePackageManifest manifest,
+  }) async {
+    final loadedFiles = <String, String>{};
+    final binaryFiles = <String, Uint8List>{};
+    JuiDocument? entryScreen;
+
+    for (final file in manifest.files) {
+      final relativePath = file.path.replaceAll('/', Platform.pathSeparator);
+      final target = File(
+        '${directory.path}${Platform.pathSeparator}$relativePath',
+      );
+      final bytes = await target.readAsBytes();
+      if (bytes.length != file.bytes ||
+          sha256.convert(bytes).toString() != file.sha256) {
+        throw FormatException(
+          'Installed package file failed integrity check: ${file.path}',
+        );
+      }
+
+      switch (file.kind) {
+        case GamePackageFileKind.ui:
+          final content = utf8.decode(bytes);
+          final parsed = JuiParser().parse(content);
+          if (!parsed.isSuccess || parsed.document == null) {
+            throw FormatException('Invalid declarative screen: ${file.path}');
+          }
+          if (parsed.document!.id == manifest.entryScreen) {
+            entryScreen = parsed.document;
+          }
+          loadedFiles[file.path] = content;
+          break;
+        case GamePackageFileKind.catalog:
+        case GamePackageFileKind.localization:
+          final content = utf8.decode(bytes);
+          final data = jsonDecode(content);
+          if (data is! Map<String, dynamic> || data['schemaVersion'] != 1) {
+            throw FormatException(
+              'Invalid package JSON document: ${file.path}',
+            );
+          }
+          loadedFiles[file.path] = content;
+          break;
+        case GamePackageFileKind.image:
+        case GamePackageFileKind.audio:
+        case GamePackageFileKind.font:
+          binaryFiles[file.path] = Uint8List.fromList(bytes);
+          break;
+      }
+    }
+
+    if (entryScreen == null) {
+      throw const FormatException('Package entry screen is missing.');
+    }
+    return LoadedGamePackage(
+      manifest: manifest,
+      files: Map.unmodifiable(loadedFiles),
+      binaryFiles: Map.unmodifiable(binaryFiles),
+      entryScreen: entryScreen,
+      isBundledStarter: false,
+      packageDirectory: directory,
     );
   }
 }
