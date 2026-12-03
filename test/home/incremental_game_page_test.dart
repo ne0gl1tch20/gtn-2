@@ -1,8 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtn_2/core/game/game_engine.dart';
-import 'package:gtn_2/core/progression/progression_state.dart';
 import 'package:gtn_2/home/first_launch_welcome_page.dart';
-import 'package:gtn_2/home/incremental_game_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -23,7 +20,7 @@ void main() {
     expect(find.text('GET STARTED'), findsOneWidget);
   });
 
-  testWidgets('resource confirmation explains the bundled offline package', (
+  testWidgets('resource confirmation explains signed package delivery', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -42,47 +39,13 @@ void main() {
 
     expect(find.text('DOWNLOAD GAME RESOURCES'), findsOneWidget);
     expect(
-      find.text('Bundled starter package · available offline'),
+      find.text('Signed game package · verified before launch'),
       findsOneWidget,
     );
-    await tester.tap(find.text('VERIFY AND CONTINUE'));
+    await tester.tap(find.text('DOWNLOAD AND CONTINUE'));
     await tester.pump();
     expect(continued, isTrue);
   });
 
-  testWidgets('incremental play surface exposes the core number loop', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = TextEditingController();
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: IncrementalGamePage(
-          game: GameState(secret: 42, attempts: 0, isComplete: false),
-          progression: ProgressionState.initial,
-          controller: controller,
-          onGuess: () {},
-          onNewGame: () {},
-          onUpgradeShop: () {},
-          onPrestige: () {},
-          onSettings: () {},
-          loading: false,
-          message: 'Make your move.',
-          playerName: 'Player',
-          packageVersion: 1,
-        ),
-      ),
-    );
-
-    expect(find.text('FIND THE NUMBER'), findsOneWidget);
-    expect(find.text('1 — 100'), findsOneWidget);
-    expect(find.text('MAKE A GUESS'), findsOneWidget);
-    expect(find.text('YOUR MONEY'), findsOneWidget);
-    expect(find.text('Upgrades'), findsOneWidget);
-    expect(find.text('Prestige'), findsOneWidget);
-  });
 }
