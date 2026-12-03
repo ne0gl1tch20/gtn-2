@@ -21,6 +21,7 @@ import 'core/legacy/invisible_trait_engine.dart';
 import 'core/legacy/legacy_systems_engine.dart';
 import 'core/liveops/live_ops_repository.dart';
 import 'core/numbers/big_number.dart';
+import 'core/packages/game_package_remote_updater.dart';
 import 'core/packages/game_package_repository.dart';
 import 'core/progression/progression_calculator.dart';
 import 'core/progression/progression_engine.dart';
@@ -201,6 +202,10 @@ class _GameHomePageState extends State<GameHomePage>
   LoadedGamePackage? _loadedGamePackage;
   bool _isPackageLoading = false;
   String? _packageError;
+  bool _cancelPackageDownload = false;
+  int _packageReceivedBytes = 0;
+  int _packageTotalBytes = 0;
+  String _packageCurrentFile = '';
   // Menu Studio preview state is retained while its old route is migrated.
   // ignore: unused_field
   GameSettings? _menuStudioPreviewSettings;
@@ -1002,7 +1007,7 @@ class _GameHomePageState extends State<GameHomePage>
           _isPlayerProfileLoaded = true;
         });
         if (profile.resourcesConfirmed) {
-          unawaited(_loadBundledStarterPackage(confirmProfile: false));
+          unawaited(_loadGamePackage(confirmProfile: false));
         }
       }
     } on Exception {
@@ -1011,16 +1016,53 @@ class _GameHomePageState extends State<GameHomePage>
     }
   }
 
-  Future<void> _loadBundledStarterPackage({
-    required bool confirmProfile,
-  }) async {
+  void _cancelGamePackageDownload() {
+    _cancelPackageDownload = true;
+  }
+
+  Future<void> _loadGamePackage({required bool confirmProfile}) async {
     if (_isPackageLoading) return;
+    _cancelPackageDownload = false;
     setState(() {
       _isPackageLoading = true;
       _packageError = null;
+      _packageReceivedBytes = 0;
+      _packageTotalBytes = 0;
+      _packageCurrentFile = '';
     });
+
     try {
-      final package = await const GamePackageRepository().loadBundledStarter();
+      final updater = GamePackageRemoteUpdater();
+      Object? remoteFailure;
+      LoadedGamePackage? package;
+      try {
+        await updater.refresh(
+          onProgress: (received, total, file) {
+            if (!mounted || _cancelPackageDownload) return;
+            setState(() {
+              _packageReceivedBytes = received;
+              _packageTotalBytes = total;
+              _packageCurrentFile = file;
+            });
+          },
+          isCancelled: () => _cancelPackageDownload,
+        );
+      } on Exception catch (error) {
+        remoteFailure = error;
+      }
+
+      if (_cancelPackageDownload) {
+        if (mounted) setState(() => _isPackageLoading = false);
+        return;
+      }
+
+      try {
+        package = await updater.loadActivePackage();
+      } on Exception catch (error) {
+        remoteFailure ??= error;
+      }
+      package ??= await const GamePackageRepository().loadBundledStarter();
+
       var profile = _playerProfile;
       if (confirmProfile) {
         profile = await _playerProfileStore.save(
@@ -1033,8 +1075,12 @@ class _GameHomePageState extends State<GameHomePage>
         _playerProfile = profile;
         _isPackageLoading = false;
         _packageError = null;
-        _message =
-            'Starter package v${package.manifest.packageVersion} verified.';
+        _message = package!.isBundledStarter
+            ? 'Offline starter package v${package.manifest.packageVersion} verified.'
+            : 'Game package v${package.manifest.packageVersion} loaded.';
+        if (remoteFailure != null && package.isBundledStarter) {
+          _message = 'Online update unavailable. Using the verified offline starter.';
+        }
       });
       if (confirmProfile) {
         unawaited(_syncPlayerProfileToSave(profile));
@@ -1044,7 +1090,7 @@ class _GameHomePageState extends State<GameHomePage>
       setState(() {
         _isPackageLoading = false;
         _packageError =
-            'GTN2 could not verify its starter resources. ${error.toString()}';
+            'GTN2 could not verify its game resources. ${error.toString()}';
       });
     }
   }
@@ -1908,7 +1954,11 @@ class _GameHomePageState extends State<GameHomePage>
       return ResourceDownloadConfirmationPage(
         loading: _isPackageLoading,
         error: _packageError,
-        onContinue: () => _loadBundledStarterPackage(
+        receivedBytes: _packageReceivedBytes,
+        totalBytes: _packageTotalBytes,
+        currentFile: _packageCurrentFile,
+        onCancel: _cancelGamePackageDownload,
+        onContinue: () => _loadGamePackage(
           confirmProfile: !_playerProfile.resourcesConfirmed,
         ),
       );
