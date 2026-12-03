@@ -1038,9 +1038,13 @@ class _GameHomePageState extends State<GameHomePage>
       if (!confirmProfile) {
         // Returning players enter from their last verified local package.
         // Network checks happen after the game is already available.
-        final package =
-            await updater.loadActivePackage() ??
-            await const GamePackageRepository().loadBundledStarter();
+        LoadedGamePackage? package;
+        try {
+          package = await updater.loadActivePackage();
+        } catch (error) {
+          debugPrint('GTN2 cached package could not be loaded: $error');
+        }
+        package ??= await const GamePackageRepository().loadBundledStarter();
         await const GamePackageRuntime().validateEntryScript(package);
         if (!mounted) return;
         setState(() {
@@ -1941,7 +1945,10 @@ class _GameHomePageState extends State<GameHomePage>
           break;
       }
     });
-    if (!isBot) _controller.clear();
+    if (!isBot) {
+      _controller.clear();
+      _packageGuessValue = '';
+    }
     await _persist();
   }
 
@@ -1951,6 +1958,7 @@ class _GameHomePageState extends State<GameHomePage>
       _botTeam.reset(_game.minimum, _game.maximum);
       _message = 'Make your move.';
       _controller.clear();
+      _packageGuessValue = '';
     });
     await _persist();
   }
