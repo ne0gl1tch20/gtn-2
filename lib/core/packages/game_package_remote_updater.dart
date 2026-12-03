@@ -43,7 +43,7 @@ class GamePackageRemoteUpdater {
     Future<Directory> Function()? supportDirectory,
     String manifestUrl = const String.fromEnvironment(
       'GTN2_GAME_PACKAGE_MANIFEST_URL',
-      defaultValue: 'https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json',
+      defaultValue: 'https://github.com/ne0gl1tch20/gtn-2/releases/download/game-stable/signed_manifest.json',
     ),
     String publicKeyBase64 = const String.fromEnvironment(
       'GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64',
@@ -103,7 +103,8 @@ class GamePackageRemoteUpdater {
     }
     final manifest = GamePackageManifest.fromJson(decoded);
     if (manifestUri.host == 'github.com' &&
-        manifest.files.any((file) => file.assetName == null)) {
+        (manifest.releaseTag == null ||
+            manifest.files.any((file) => file.assetName == null))) {
       throw const FormatException(
         'GitHub Release packages must declare a flat assetName for every file.',
       );
@@ -161,7 +162,9 @@ class GamePackageRemoteUpdater {
     try {
       await File('${staging.path}${Platform.pathSeparator}signed_manifest.json')
           .writeAsBytes(envelopeBytes, flush: true);
-      final baseUri = manifestUri.resolve('./');
+      final baseUri = manifestUri.host == 'github.com'
+        ? manifestUri.resolve('../${manifest.releaseTag}/')
+        : manifestUri.resolve('./');
       for (final file in manifest.files) {
         if (isCancelled?.call() ?? false) {
           throw const _DownloadCancelled();
