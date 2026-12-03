@@ -164,7 +164,9 @@ class PlayerProfileStore {
     try {
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map<String, dynamic> ||
-          (decoded['schemaVersion'] != 1 && decoded['schemaVersion'] != 2 && decoded['schemaVersion'] != 3)) {
+          (decoded['schemaVersion'] != 1 &&
+              decoded['schemaVersion'] != 2 &&
+              decoded['schemaVersion'] != 3)) {
         return PlayerProfile(profileId: PlayerProfile.generateId());
       }
       var profile = PlayerProfile.fromJson(decoded);
