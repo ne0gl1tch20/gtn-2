@@ -159,7 +159,7 @@ class GamePackageRemoteUpdater {
         if (isCancelled?.call() ?? false) {
           throw const _DownloadCancelled();
         }
-        final fileUri = baseUri.resolve(file.path);
+        final fileUri = baseUri.resolve(file.assetName ?? file.path);
         if (fileUri.scheme != 'https' ||
             fileUri.host != manifestUri.host ||
             fileUri.port != manifestUri.port ||
@@ -396,11 +396,42 @@ class GamePackageRemoteUpdater {
     bool Function()? isCancelled,
     void Function(int count)? onChunk,
   }) async {
-    final request = await _httpClient.getUrl(uri);
-    request.followRedirects = false;
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json, */*');
-    request.headers.set(HttpHeaders.userAgentHeader, 'GTN2-GamePackage/1');
-    final response = await request.close().timeout(const Duration(seconds: 20));
+    var requestUri = uri;
+    final visited = <String>{};
+    HttpClientResponse response;
+    for (var redirectCount = 0; ; redirectCount++) {
+      if (!visited.add(requestUri.toString())) {
+        throw const FormatException('Package download redirect loop rejected.');
+      }
+      final request = await _httpClient.getUrl(requestUri);
+      request.followRedirects = false;
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json, */*');
+      request.headers.set(HttpHeaders.userAgentHeader, 'GTN2-GamePackage/1');
+      response = await request.close().timeout(const Duration(seconds: 20));
+      final redirectStatus = {
+        HttpStatus.movedPermanently,
+        HttpStatus.found,
+        HttpStatus.seeOther,
+        HttpStatus.temporaryRedirect,
+        HttpStatus.permanentRedirect,
+      }.contains(response.statusCode);
+      if (!redirectStatus) break;
+      if (redirectCount >= 4 || uri.host != 'github.com') {
+        throw const FormatException('Package download redirect rejected.');
+      }
+      final location = response.headers.value(HttpHeaders.locationHeader);
+      final target = location == null ? null : requestUri.resolve(location);
+      if (target == null ||
+          target.scheme != 'https' ||
+          target.userInfo.isNotEmpty ||
+          !(target.host == 'github.com' ||
+              target.host.endsWith('.githubusercontent.com'))) {
+        throw const FormatException(
+          'Package download redirected outside GitHub release assets.',
+        );
+      }
+      requestUri = target;
+    }
     if (response.statusCode != HttpStatus.ok) {
       throw HttpException(
         'Package server returned HTTP ${response.statusCode}.',
