@@ -8,6 +8,7 @@ import 'package:jarrlyyui_language/jarrlyyui_language.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'game_package_repository.dart';
+import '../scripting/lua_sandbox.dart';
 
 typedef GamePackageDownloadProgress = void Function(
   int receivedBytes,
@@ -376,6 +377,11 @@ class GamePackageRemoteUpdater {
         if (json is! Map<String, dynamic> || json['schemaVersion'] != 1) {
           throw FormatException('Invalid package JSON: ${file.path}.');
         }
+      } else if (file.kind == GamePackageFileKind.lua) {
+        await const LuaSandbox().validate(
+          scriptId: file.path,
+          source: utf8.decode(bytes),
+        );
       }
     }
     if (!entryFound) {
