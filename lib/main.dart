@@ -1605,6 +1605,7 @@ class _GameHomePageState extends State<GameHomePage>
   Future<void> _openLuckyStake() =>
       _openLegacySystems(LegacySystemsView.luckyStake);
 
+  // ignore: unused_element
   Future<void> _openUpgradeShop() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1952,6 +1953,7 @@ class _GameHomePageState extends State<GameHomePage>
     await _persist();
   }
 
+  // ignore: unused_element
   Future<void> _newGame() async {
     setState(() {
       _game = _engine.newGame();
