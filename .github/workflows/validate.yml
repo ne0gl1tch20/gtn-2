@@ -44,22 +44,8 @@ jobs:
         run: flutter pub get
       - name: Restore analysis configuration
         run: git restore -- analysis_options.yaml
-      - name: Show canonical Dart formatting for changed files
-        shell: bash
-        run: |
-          for file in \
-            lib/main.dart \
-            lib/core/packages/game_package_repository.dart \
-            lib/core/packages/game_package_remote_updater.dart \
-            lib/core/packages/game_package_runtime.dart \
-            lib/core/packages/jui_screen_renderer.dart \
-            test/core/packages/game_package_remote_updater_test.dart \
-            test/core/packages/game_package_runtime_test.dart \
-            test/home/incremental_game_page_test.dart; do
-            echo "=====BEGIN:$file====="
-            dart format --output=show "$file"
-            echo "=====END:$file====="
-          done
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
         run: flutter analyze --fatal-infos
 
