@@ -6,7 +6,9 @@ import 'package:gtn_2/home/first_launch_welcome_page.dart';
 import 'package:gtn_2/home/incremental_game_page.dart';
 
 void main() {
-  testWidgets('first launch welcome introduces the new GTN2 identity', (tester) async {
+  testWidgets(
+    'first launch welcome introduces the new GTN2 identity',
+    (tester) async {
     await tester.view.setPhysicalSize(const Size(390, 844));
     await tester.view.setDevicePixelRatio(1);
     addTearDown(tester.view.resetPhysicalSize);
@@ -19,9 +21,12 @@ void main() {
     expect(find.text('WELCOME TO'), findsOneWidget);
     expect(find.text('GTN2'), findsOneWidget);
     expect(find.text('GET STARTED'), findsOneWidget);
-  });
+    },
+  );
 
-  testWidgets('incremental play surface exposes the core number loop', (tester) async {
+  testWidgets(
+    'incremental play surface exposes the core number loop',
+    (tester) async {
     await tester.view.setPhysicalSize(const Size(390, 844));
     await tester.view.setDevicePixelRatio(1);
     addTearDown(tester.view.resetPhysicalSize);
@@ -50,5 +55,6 @@ void main() {
     expect(find.text('YOUR MONEY'), findsOneWidget);
     expect(find.text('Upgrades'), findsOneWidget);
     expect(find.text('Prestige'), findsOneWidget);
-  });
+    },
+  );
 }
