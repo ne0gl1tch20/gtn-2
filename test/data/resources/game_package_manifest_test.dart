@@ -8,9 +8,7 @@ Map<String, Object> manifest({
   List<Map<String, Object>>? files,
   int? totalSizeBytes,
 }) {
-  final entries =
-      files ??
-      [
+  final entries = files ?? [
         {
           'path': 'ui/home.jui',
           'sizeBytes': 12,
@@ -31,8 +29,11 @@ Map<String, Object> manifest({
     'juiApiVersion': 1,
     'luaApiVersion': 1,
     'entryScreen': entryScreen,
-    'totalSizeBytes':
-        totalSizeBytes ?? entries.fold<int>(0, (sum, item) => sum + item['sizeBytes']! as int),
+    'totalSizeBytes': totalSizeBytes ??
+        entries.fold<int>(
+          0,
+          (sum, item) => sum + (item['sizeBytes']! as int),
+        ),
     'files': entries,
   };
 }
@@ -48,7 +49,10 @@ void main() {
       expect(parsed.totalSizeBytes, 20);
       expect(parsed.files, hasLength(2));
       expect(parsed.files.first.sha256, 'a' * 64);
-      expect(() => parsed.files.add(parsed.files.first), throwsUnsupportedError);
+      expect(
+        () => parsed.files.add(parsed.files.first),
+        throwsUnsupportedError,
+      );
     });
 
     test('parses exact manifest bytes', () {
