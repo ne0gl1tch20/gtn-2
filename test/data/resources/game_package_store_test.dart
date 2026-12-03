@@ -32,8 +32,9 @@ void main() {
       [packageRoot.path, 'versions', directoryName].join(Platform.pathSeparator),
     );
     await directory.create(recursive: true);
-    await File([directory.path, 'manifest.json'].join(Platform.pathSeparator))
-        .writeAsString('{}');
+    await File(
+      [directory.path, 'manifest.json'].join(Platform.pathSeparator),
+    ).writeAsString('{}');
     return InstalledGamePackage(
       version: version,
       directoryName: directoryName,
