@@ -107,49 +107,31 @@ class GamePackageRemoteUpdater {
 
     final active = await _readActivePackage(root);
     final highWater = await _readHighWater(root);
-    if (active != null &&
-        _compareVersion(
-          manifest.packageVersion,
-          manifest.revision,
-          active.$1,
-          active.$2,
-        ) <
-        0) {
+    final activeVersionOrder = active == null
+        ? 1
+        : _compareVersion(
+            manifest.packageVersion,
+            manifest.revision,
+            active.$1,
+            active.$2,
+          );
+    final highWaterOrder = highWater == null
+        ? 1
+        : _compareVersion(
+            manifest.packageVersion,
+            manifest.revision,
+            highWater.$1,
+            highWater.$2,
+          );
+    if (activeVersionOrder < 0 || highWaterOrder < 0) {
       throw const FormatException('Package downgrade rejected.');
     }
-    if (highWater != null &&
-        _compareVersion(
-          manifest.packageVersion,
-          manifest.revision,
-          highWater.$1,
-          highWater.$2,
-        ) <
-        0) {
-      throw const FormatException(
-        'Package is older than the accepted version.',
-      );
-    }
-    if (active != null &&
-        highWater != null &&
-        _compareVersion(
-          manifest.packageVersion,
-          manifest.revision,
-          active.$1,
-          active.$2,
-        ) ==
-            0 &&
-        _compareVersion(
-          manifest.packageVersion,
-          manifest.revision,
-          highWater.$1,
-          highWater.$2,
-        ) ==
-            0) {
+    if (activeVersionOrder == 0 && highWaterOrder == 0) {
       return GamePackageUpdateResult(
         updated: false,
         packageVersion: manifest.packageVersion,
         revision: manifest.revision,
-        packageDirectory: Directory(active.$3),
+        packageDirectory: Directory(active!.$3),
       );
     }
 
