@@ -37,7 +37,14 @@ The updater follows only the expected GitHub release redirect chain: the reposit
 
 ## Signing and trust
 
-1. Generate one RSA private/public keypair once in a secure local environment.
+1. Generate one RSA private/public keypair once in a secure local environment:
+
+   ```sh
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out gtn2-package-private.pem
+   openssl pkey -in gtn2-package-private.pem -pubout -outform DER | base64 -w0
+   ```
+
+   Keep the private PEM file locally. Copy only the base64 output from the second command into the public repository variable.
 2. Store the PEM private key as the GitHub Actions repository secret `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM`. Do not commit it or print it in logs.
 3. Store only the base64 DER SubjectPublicKeyInfo public key as the repository variable `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`.
 4. Pin that public key into Android/Windows builds. The app never receives the private key.
