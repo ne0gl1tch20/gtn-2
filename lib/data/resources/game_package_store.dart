@@ -107,8 +107,8 @@ class GamePackageStore {
     final state = await load();
     final active = state.active;
     if (active == null) return null;
-    final directory = _packageDirectory(active);
     if (!await _isValidInstalledPackage(active)) return null;
+    final directory = _packageDirectory(active);
     return directory;
   }
 
