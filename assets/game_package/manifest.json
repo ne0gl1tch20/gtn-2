@@ -6,7 +6,7 @@
   "minRuntimeApi": 1,
   "maxRuntimeApi": 1,
   "entryScreen": "game.play",
-  "totalBytes": 1346,
+  "totalBytes": 1533,
   "files": [
     {
       "path": "screens/game_play.jui",
@@ -31,6 +31,12 @@
       "kind": "localization",
       "bytes": 153,
       "sha256": "418ed787ded263a457989f2eac8bd9868d5b2b25fb4d721f0ce7c505c24c7e6c"
+    },
+    {
+      "path": "scripts/game_package.lua",
+      "kind": "lua",
+      "bytes": 187,
+      "sha256": "6c60ffb9cbe7635fd949a8632d86f6e7441e8c25619628e8d024a2f9f9b91dce"
     }
   ]
 }
