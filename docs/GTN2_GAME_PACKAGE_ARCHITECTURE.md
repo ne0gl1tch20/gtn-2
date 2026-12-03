@@ -98,7 +98,7 @@ Create an RSA keypair once outside the repository. Store the PEM private key as 
 
 Run the GitHub Actions workflow `Publish Game Package` manually with a package version and immutable revision. It validates the source, signs the manifest, creates flattened release assets and publishes a release tagged `game-v<version>-r<revision>`. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write`.
 
-The stable manifest URL is `https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json`. The signed manifest maps each logical package path to its flat GitHub Release asset name. The updater accepts only HTTPS redirects from the repository release endpoint to GitHub's official `githubusercontent.com` asset hosts, then verifies the signature, exact lengths and SHA-256 hashes.
+The stable manifest URL is `https://github.com/ne0gl1tch20/gtn-2/releases/download/game-stable/signed_manifest.json`. Its signed `releaseTag` points to the immutable versioned prerelease, and each logical package path maps to a flat asset name in that release. The updater accepts only HTTPS redirects from the repository release endpoint to GitHub's official `githubusercontent.com` asset hosts, then verifies the signature, exact lengths and SHA-256 hashes.
 
 Android/Windows builds embed the stable manifest URL and public key. The private key is never included in builds or package assets. If the public key is absent, remote delivery fails closed and the bundled recovery package remains available.
 
