@@ -43,6 +43,8 @@ class GamePackageRemoteUpdater {
     Future<Directory> Function()? supportDirectory,
     String manifestUrl = const String.fromEnvironment(
       'GTN2_GAME_PACKAGE_MANIFEST_URL',
+      defaultValue:
+          'https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json',
     ),
     String publicKeyBase64 = const String.fromEnvironment(
       'GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64',
