@@ -83,17 +83,24 @@ Future<LoadedGamePackage> _loadFixturePackage() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('bundled package Lua entry script returns the bounded host contract', () async {
-    final package = await _loadFixturePackage();
-    final contract = await const GamePackageRuntime().validateEntryScript(package);
+  test(
+    'bundled package Lua entry script returns the bounded host contract',
+    () async {
+      final package = await _loadFixturePackage();
+      final contract = await const GamePackageRuntime().validateEntryScript(
+        package,
+      );
 
     expect(contract['packageId'], 'com.jarrlyyy.guessthenumber.game');
     expect(contract['hostApiVersion'], GamePackageRuntime.hostApiVersion);
     expect(contract['entryScreen'], package.manifest.entryScreen);
-    expect(contract['actions'], ['game.submitGuess']);
-  });
+      expect(contract['actions'], ['game.submitGuess']);
+    },
+  );
 
-  testWidgets('renders the bundled JUI entry screen with host bindings', (tester) async {
+  testWidgets(
+    'renders the bundled JUI entry screen with host bindings',
+    (tester) async {
     final package = await _loadFixturePackage();
     final controller = TextEditingController();
     final bindings = <String, Object?>{
@@ -126,6 +133,7 @@ void main() {
     expect(action, 'game.submitGuess');
 
     await tester.pumpWidget(const SizedBox.shrink());
-    controller.dispose();
-  });
+      controller.dispose();
+    },
+  );
 }
