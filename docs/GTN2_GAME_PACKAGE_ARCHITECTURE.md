@@ -1,152 +1,133 @@
 # GTN2 App Shell and Downloadable Game Package
 
-Status: Approved architecture; bundled starter loader and remote updater foundation implemented; app-flow integration and publisher configuration remain open  
+Status: Runtime foundation implemented; live package publishing/configuration and end-to-end delivery verification remain open  
 Targets: Android and Windows  
 Host runtime: Flutter / Dart  
-Package model: Signed declarative content + sandboxed interpreted extensions
+Game UI: JUI v1 rendered as native Flutter widgets  
+Game scripting: Lua through the isolate-backed, restricted Lua sandbox
 
 ## Product model
 
-The installed app is the trusted GTN2 Shell. It is not an empty downloader: it contains the Flutter runtime, native navigation and design system, storage, network client, package verifier, save system, game rules/economy engine and bundled starter package. The independently versioned GuessTheNumber Game Package supplies screen definitions, content, balance catalogs, localization, images, audio and other non-executable resources.
+**GTN2 is the installed runtime. The separately versioned game package is the game content.**
 
-This separates app releases from game-content releases without turning the Android app into a remote executable-code loader.
+The APK/desktop app is not an empty downloader. It contains the Flutter shell, native Material 3 Expressive UI, JUI parser and Flutter renderer, Lua interpreter/sandbox, networking, package signature and hash verification, local package storage, save management, and a small bundled recovery package. The downloaded package supplies screens, game catalogs, localization, assets and bounded Lua scripts.
 
-## Implementation status
+The runtime and game package have separate versions. A content update should not require a new APK unless the runtime API, native platform integration, security boundary or shipped interpreter changes.
 
-The app currently bundles a starter package under `assets/game_package/`. `GamePackageRepository` validates its manifest identity, schema/runtime compatibility, duplicate paths, path traversal, per-file and total byte limits, exact file lengths, SHA-256 digests, JSON schema markers and the JUI entry screen before it reports the package as loaded. First-launch confirmation now runs this validation before persisting resource setup completion. Returning profiles re-verify the bundled package on startup.
+## First launch and returning launch
 
-The bundled loader remains the offline fallback. A separate `GamePackageRemoteUpdater` now implements the remote delivery core: HTTPS-only requests without redirects, same-origin file URLs, a signed envelope covering exact payload bytes, RSA-SHA256 verification against a build-configured DER public key, bounded manifest/file/package sizes, strict manifest/runtime/path checks, streamed downloads with progress and cancellation callbacks, per-file SHA-256 verification, staged JUI/JSON validation, and immutable activation/high-water records. Startup scans activation records newest-first and accepts only packages whose signed manifest, file hashes and declarative documents still verify, falling back to the prior verified package when a newer record is corrupt. The updater is not yet wired into first-launch/returning-profile startup, and the app build workflows do not yet provide the package URL/public-key defines. The existing resource screen therefore still verifies only the bundled starter.
+First launch:
 
-## Launch lifecycle
+1. Show the GTN2 welcome screen.
+2. Create the local player profile.
+3. Show the game-resource download confirmation.
+4. Download the signed package when the build has a package URL and public verification key configured.
+5. Display streamed byte progress and the current file; allow cancellation.
+6. Verify the signed manifest, compatibility, file sizes, paths, hashes, JUI screens and Lua entry contract.
+7. Activate only a fully verified package and launch its JUI entry screen.
+8. If remote delivery is not configured or fails, validate and use the bundled recovery package. Do not silently mark an unverified package as installed.
 
-1. Initialize native shell and local storage.
-2. Load the bundled starter package or last-known-good installed package.
-3. Render a useful startup/play screen immediately; never wait indefinitely for network.
-4. In the background, fetch the package manifest over HTTPS if online and updates are enabled.
-5. Compare package version, runtime API compatibility and anti-rollback high-water mark.
-6. Download missing/changed files to a staging directory. Show determinate progress when content length is known; expose retry and cancel.
-7. Validate signature, schema, package identity, version, file paths, per-file size, total package size, SHA-256 hashes and resource references.
-8. Parse and validate every declarative screen/content document before activation.
-9. Atomically switch the active-package pointer. Retain the prior verified package.
-10. If download, validation, parse or activation fails, keep the prior package and show non-blocking status. If no installed package exists, use the bundled starter package.
-11. Save last successful check time and package version; use bounded retry/backoff rather than downloading the same files every launch.
+Returning launch:
 
-## Package manifest schema v1
+1. Load the last verified installed package, or the bundled recovery package, from local storage.
+2. Validate its signature and files before rendering.
+3. Start the game without waiting for the network.
+4. Check for a newer package in the background. A failed update leaves the current package active.
 
-Illustrative contract; freeze with tests before publisher implementation:
+The current profile store is still a single local profile. A real multi-profile selector and per-profile save binding are not implemented yet.
 
-~~~json
-{
-  "schemaVersion": 1,
-  "packageId": "com.jarrlyyy.guessthenumber.game",
-  "packageVersion": 1,
-  "revision": 1,
-  "minRuntimeApi": 1,
-  "maxRuntimeApi": 1,
-  "entryScreen": "game.play",
-  "totalBytes": 0,
-  "files": [
-    {
-      "path": "screens/game_play.jui",
-      "kind": "ui",
-      "bytes": 0,
-      "sha256": "lowercase-64-character-sha256"
-    },
-    {
-      "path": "content/upgrades.json",
-      "kind": "catalog",
-      "bytes": 0,
-      "sha256": "lowercase-64-character-sha256"
-    }
-  ]
-}
-~~~
+## Implemented runtime foundation
 
-The manifest is wrapped in a signed envelope. Pin the signature algorithm and key-rotation contract before implementation; reuse the existing RSA-SHA256 LiveOps signing pipeline where possible rather than inventing a second trust system. The private signing key never ships in the app or repository.
+- `GamePackageRepository` validates package identity, manifest schema, runtime compatibility, unique safe paths, file and package size limits, exact byte lengths, SHA-256 digests, JSON schemas, JUI entry screen and Lua syntax.
+- `GamePackageRemoteUpdater` performs HTTPS-only, no-redirect requests; verifies the RSA-SHA256 signed envelope against a build-configured DER public key; downloads same-origin files into staging; reports progress; supports cancellation; verifies file hashes; and records package activation/high-water versions.
+- Active package loading re-verifies the signed manifest and every declared file. Corrupt activation records are skipped so the previous verified package can be selected.
+- Returning startup loads local content first and performs the network update check afterward.
+- First-run onboarding invokes the updater and exposes progress/cancel controls. A verified bundled package is the offline recovery path.
+- `JuiScreenRenderer` maps the supported JUI v1 node set to native Flutter widgets. JUI actions are passed to Dart and checked against the host's explicit action allowlist.
+- `GamePackageRuntime` executes the package entry script in the existing isolate-backed Lua sandbox with no host capabilities, then validates its package ID, runtime API, entry screen and registered action declarations.
+- `tools/publish_game_package.py` builds the package manifest, calculates SHA-256 hashes and signs the exact manifest payload with an external RSA private key using OpenSSL.
 
-## Package file types
+## Package contract
 
-Allowed:
-- Declarative .jui screen documents parsed by the bundled Jarrlyy UI runtime. No eval, expressions, arbitrary functions, loops, direct network, filesystem or platform-channel access.
-- JSON game catalogs and balance/configuration data validated against fixed schemas.
-- Localization JSON.
-- Images, vector artwork, audio and approved fonts.
-- Bounded Lua scripts only through the existing isolated sandbox and only for approved data-selection/presentation use cases. Scripts cannot change money, reward outcomes, saves, purchases, random targets or host permissions.
+The manifest records:
 
-Forbidden:
-- Dart source or AOT/JIT snapshots downloaded after installation.
-- DEX, JAR, SO, native libraries, executable binaries or app self-update payloads.
-- Arbitrary JavaScript, HTML/WebView application shells or remote code that can call Android APIs.
-- Scripts that create new host actions, access filesystem/network/processes or mutate progression/save objects.
+- Package ID, package version and revision.
+- Minimum and maximum runtime API.
+- Entry screen ID.
+- Exact total byte count.
+- Per-file relative path, kind, byte length and SHA-256 digest.
 
-Dart is authoritative for number generation, guess validation, reward calculations, transactions, upgrade effects, automation scheduling, prestige, save migration and platform integration. The package may request a registered action; Dart validates and executes it.
+Supported kinds are `ui`, `catalog`, `localization`, `lua`, `image`, `audio` and `font`. Paths are relative, unique and traversal-safe. The signed envelope contains base64-encoded exact manifest bytes and the RSA-SHA256 signature.
 
-## Integrity and compatibility
-
-- HTTPS only, with a pinned/allowlisted package origin.
-- Signed manifest; verify signature before trusting file metadata.
-- SHA-256 verification of exact downloaded bytes.
-- Reject path traversal, absolute paths, duplicate paths, symlinks, unknown file kinds and oversized files/packages.
-- Reject incompatible runtime API/schema versions and package downgrades.
-- Verify all required files and screen references before activation.
-- Stage separately and atomically activate only a complete verified package.
-- Retain last-known-good package and roll back automatically on activation failure.
-- Never modify files inside an active package.
-- Store package state in app-private storage; do not expose downloaded package files to other apps.
-- Keep offline starter package bundled and available permanently.
-
-## Android delivery
-
-For large static assets distributed through Google Play, evaluate Play Asset Delivery (install-time, fast-follow or on-demand). Play Asset Delivery serves asset packs and does not deliver executable code. For independently published declarative content bundles, use the signed HTTPS package updater described above, subject to Play policy and security review. The app binary itself is updated only through Google Play or the platform's approved installer/update mechanism.
-
-## Windows delivery
-
-Use the same signed package manifest, file hashes, staging, activation and rollback contract in app-private/user-local storage. The native Flutter/Dart runtime and trusted host APIs remain installed with the application. Windows package updates do not replace the app executable.
-
-## Suggested package layout
+Example layout:
 
 ~~~text
 gtn-game-package/
+  signed_manifest.json
   manifest.json
-  manifest.sig
   screens/
     game_play.jui
     upgrades.jui
-    prestige.jui
   content/
     economy.json
     upgrades.json
     milestones.json
-    automation.json
   localization/
     en_us.json
+  scripts/
+    game_package.lua
   assets/
     backgrounds/
     effects/
     audio/
 ~~~
 
-## Implementation order
+## Trust and execution boundaries
 
-1. Define and test package manifest/envelope types.
-2. Build local bundled starter package loader and schema validator.
-3. [x] Implement HTTPS manifest/file retrieval, signed-envelope RSA-SHA256 verification, streamed staging, progress/cancellation callbacks, hash/schema validation and immutable activation/high-water records.
-4. [ ] Wire build-time manifest URL/public-key configuration into Android and Windows CI/release builds; keep credentials limited to public verification material.
-5. [ ] Connect updater status/progress/retry/cancel to first-launch and returning-profile startup without blocking offline play.
-6. [ ] Add full network integration tests: successful install, interrupted transfer, cancellation, invalid signature/hash, downgrade, incompatible runtime, missing asset, corrupt active package and fallback.
-7. [ ] Add package publisher/validator tooling and CI.
-8. [ ] Load the active installed package at startup and integrate its declarative UI through the JUI renderer and allowlisted Dart host actions.
-9. [ ] Add Android and Windows end-to-end tests, including airplane mode and rollback.
+Dart remains authoritative for random target generation, guess validation, reward calculations, currency transactions, purchases, prestige, save migration and platform side effects. JUI can request only registered host actions. The current entry script is a data contract, not an authority to mutate progression.
 
-## Required tests
+Lua runs in a disposable isolate with a bounded execution budget, bounded input/output and a deliberately small capability surface. The package entry contract currently runs with no capabilities. The sandbox removes filesystem, process, package-loading, dynamic-loading and debug access. Script results are untrusted data and must be validated by Dart before use.
 
-- First launch offline uses bundled starter package.
-- Existing package opens immediately while a newer package is checked.
-- No network never blocks play.
-- Download progress is monotonic; cancel/retry leaves active package unchanged.
-- Invalid signature, mismatched hash, malformed manifest, traversal path, duplicate file, oversize payload and incompatible API are rejected.
-- Interrupted download never becomes active.
-- Valid package activates atomically and persists across restart.
-- Failed new package leaves previous version usable.
-- A downgrade cannot lower anti-rollback high-water mark.
-- Android and Windows render the same package and preserve the same save/economy semantics.
+Do not download Dart AOT/JIT, DEX, JAR, SO, native libraries or replacement app binaries. Interpreted scripts can still be subject to platform-store executable-code policies; review the intended distribution model before publishing remote Lua updates. Keep signing private keys outside the repository and outside the app.
+
+## Publishing and build configuration
+
+Create an RSA keypair outside the repository. Publish only the public key in the app build. Keep the private key in a secure signing environment.
+
+Run the publisher:
+
+~~~sh
+python tools/publish_game_package.py \
+  --source ./game-package \
+  --output ./published-package \
+  --private-key /secure/path/gtn2-package-private.pem \
+  --version 1 \
+  --revision 1
+~~~
+
+Serve `signed_manifest.json` and every listed package file from the same HTTPS directory. Configure these repository variables for CI builds:
+
+- `GTN2_GAME_PACKAGE_MANIFEST_URL`: HTTPS URL to `signed_manifest.json`.
+- `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`: base64-encoded DER SubjectPublicKeyInfo public key.
+
+The validation and debug-build workflows pass these values through as Dart defines. If either value is absent, remote delivery fails closed and the bundled recovery package remains available. No live package server or production signing key is configured by this code change.
+
+## Known boundaries before the actual game build
+
+- The bundled package is a small runtime smoke-test package, not the finished incremental game.
+- The JUI renderer supports the current bounded v1 widget set; it is not a general-purpose HTML or Flutter code loader.
+- The package Lua entry script is validated and executed as a contract. Actual game behavior, content hooks and carefully designed host APIs still need to be built.
+- The package publisher exists, but signing-key generation/rotation, deployment, staged rollout and a real hosted package feed have not been exercised.
+- Full HTTPS integration tests for install, interruption, cancellation, signature failure, hash failure, downgrade and rollback remain open.
+- Multi-profile selection and profile-to-save isolation remain open.
+- The visible game still uses legacy-heavy gameplay orchestration. The incremental economy rebuild and retirement of RPG systems are the next product phase, not part of this runtime foundation.
+
+## Foundation acceptance checks
+
+- First launch can prepare and validate the bundled recovery package offline.
+- Configured first launch downloads a signed package with progress and cancellation.
+- Invalid signatures, hashes, paths, sizes, schemas, runtime versions and Lua contracts are rejected.
+- Returning launch renders a verified local package before checking for updates.
+- A failed background update does not replace the current active package.
+- JUI actions cannot call unregistered Dart host actions.
+- Android and Windows use the same manifest, package format, Lua sandbox and save/economy authority.
