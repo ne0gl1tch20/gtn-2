@@ -179,10 +179,7 @@ class GamePackageRemoteUpdater {
             'Package integrity check failed for ${file.path}.',
           );
         }
-        final relativePath = file.path.replaceAll(
-          '/',
-          Platform.pathSeparator,
-        );
+        final relativePath = file.path.replaceAll('/', Platform.pathSeparator);
         final target = File(
           '${staging.path}${Platform.pathSeparator}$relativePath',
         );
@@ -329,10 +326,7 @@ class GamePackageRemoteUpdater {
   ) async {
     var entryFound = false;
     for (final file in manifest.files) {
-      final relativePath = file.path.replaceAll(
-        '/',
-        Platform.pathSeparator,
-      );
+      final relativePath = file.path.replaceAll('/', Platform.pathSeparator);
       final path = File(
         '${directory.path}${Platform.pathSeparator}$relativePath',
       );
