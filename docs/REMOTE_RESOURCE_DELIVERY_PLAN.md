@@ -1,111 +1,101 @@
-# GTN2 Remote Resource Delivery Plan
+# GTN2 GitHub Release Resource Delivery Plan
 
-Status: implementation foundation exists; production feed is not deployed or configured.
-Owner: GTN2 app shell and release workflow.
+Status: GitHub-native publishing implementation in progress.
 Source of truth: `docs/FINITE_PARITY_PLAN.md` and `docs/GTN2_GAME_PACKAGE_ARCHITECTURE.md`.
 
 ## Decision
 
-Use a static HTTPS origin for public, signed, versioned game packages. The app shell remains the trusted executable. The feed contains only declarative JUI screens, validated JSON catalogs, localization, media/fonts and bounded Lua content interpreted by the runtime already shipped in the app.
+Use **GitHub Releases as the only remote game-package host**. Use GitHub Actions to validate, sign and publish each immutable package release. No Cloudflare, object-storage bucket, custom domain, third-party hosting account or paid hosting service is part of this design.
 
-Recommended first deployment: a dedicated Cloudflare R2 bucket exposed through one custom HTTPS hostname. This provides stable same-origin object URLs, immutable versioned paths and a simple static publishing target. A static web host with equivalent immutable-object and HTTPS behavior is acceptable. Do not use a GitHub Release asset URL as the manifest origin unless redirect behavior is changed and explicitly tested: the current updater intentionally rejects cross-origin/redirected delivery.
+The installed Flutter app remains the trusted shell/runtime. Releases contain only declarative JUI screens, validated JSON catalogs, localization, media/fonts and bounded Lua interpreted by the runtime already shipped in the app. Never publish native executable code, replacement APKs or arbitrary Dart binaries as game content.
 
-No hosting account, domain, signing private key or repository variables are available to this code change. Deployment must remain a gated external operation until those exist.
+## Release layout
 
-## Feed layout
-
-Publish immutable package versions. Never overwrite an already published version/revision.
+Each package version/revision is one immutable GitHub Release, for example:
 
 ```text
-https://packages.example.com/gtn2/
-  stable/
-    signed_manifest.json
-  packages/
-    1/
-      1/
-        manifest.json
-        screens/game_play.jui
-        content/economy.json
-        content/upgrades.json
-        localization/en_us.json
-        scripts/game_package.lua
-        assets/...
-    1/
-      2/
-        ...
+GitHub Release: game-v1-r1
+  signed_manifest.json
+  manifest.json
+  gtn2-1-1-screens--game_play.jui
+  gtn2-1-1-content--economy.json
+  gtn2-1-1-content--upgrades.json
+  gtn2-1-1-localization--en_us.json
+  gtn2-1-1-scripts--game_package.lua
+  ...
 ```
 
-The stable channel manifest is the only mutable object. Each signed manifest lists exact relative paths, byte lengths, SHA-256 digests, runtime API range and package version/revision. Package objects are immutable and served from the same HTTPS origin. Configure correct content types, CORS only if a future client requires it, and cache immutable version paths aggressively. Keep the channel manifest short-lived or revalidated.
+The signed manifest includes each logical in-package path and the exact flat GitHub Release asset name. Flat names avoid relying on directory paths in release-asset URLs. The signed envelope and every referenced file are uploaded to the same release. Package version/revision assets are immutable; never replace an existing release's contents.
+
+The stable manifest URL is:
+
+```text
+https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json
+```
+
+The updater follows only the expected GitHub release redirect chain: the repository's `github.com` release-download endpoint to GitHub's official release-asset storage hosts. It must reject HTTP, unrelated hosts, redirect loops, excess redirect hops and redirects to arbitrary third-party domains. The manifest signature and each file's byte length/SHA-256 remain authoritative.
 
 ## Signing and trust
 
-1. Generate an RSA signing keypair in a secure environment outside the source repository and outside CI logs.
-2. Keep the private key in a managed secret store or offline signing machine. Never commit it, put it in app assets or pass it as a build define.
-3. Publish only the DER SubjectPublicKeyInfo public key, base64 encoded, as the build-time trust anchor.
-4. Sign the exact UTF-8 manifest payload with RSA-SHA256 using `tools/publish_game_package.py`.
-5. Record key ID/fingerprint and package version in the release record. Plan key rotation before the first public release; rotation requires a runtime trust-update strategy and must not silently replace the pinned key.
-6. Reject invalid signatures, unknown package IDs, incompatible runtime APIs, unsafe paths, excess sizes, hash/length mismatches and downgrades.
+1. Generate one RSA private/public keypair once in a secure local environment.
+2. Store the PEM private key as the GitHub Actions repository secret `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM`. Do not commit it or print it in logs.
+3. Store only the base64 DER SubjectPublicKeyInfo public key as the repository variable `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`.
+4. Pin that public key into Android/Windows builds. The app never receives the private key.
+5. Sign the exact UTF-8 manifest payload using RSA-SHA256.
+6. Plan key rotation before public release; changing the pinned trust anchor requires an app update or a deliberate trust-rotation mechanism.
 
-## App build configuration
+If the signing secret or public-key variable is absent, the publish workflow must fail before creating a release. Builds without the public key keep using the verified bundled recovery package.
 
-Set these GitHub Actions repository variables only after the public feed and public key are deployed:
+## GitHub Actions publishing
 
-- `GTN2_GAME_PACKAGE_MANIFEST_URL`: exact HTTPS URL to the channel's `signed_manifest.json`.
-- `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`: base64 DER SubjectPublicKeyInfo public key.
+A manual `workflow_dispatch` release workflow will:
 
-The build embeds only these public values. No private signing material belongs in Actions variables, repository variables or the APK/desktop build.
+1. Check out the selected content revision.
+2. Validate package schemas, JUI/Lua and file/path/size limits.
+3. Build signed manifest plus flattened release assets using `tools/publish_game_package.py`.
+4. Verify the signature using the public key before publishing.
+5. Create an immutable GitHub Release tagged `game-v<version>-r<revision>`.
+6. Upload `signed_manifest.json`, `manifest.json` and every flattened package file asset.
+7. Verify all expected assets exist on the release before reporting success.
 
-With variables absent, first launch must use the verified bundled recovery package and returning launches must continue offline. This fail-closed behavior is intentional.
+Use the built-in `GITHUB_TOKEN` with `contents: write`; no personal access token or external deployment credential is needed. GitHub Actions and Releases have free usage/storage allowances, subject to GitHub's current limits and repository plan. Keep packages within the app's existing 20 MiB package limit and prune obsolete releases deliberately if storage limits require it.
 
-## Publishing workflow
+## App configuration
 
-1. Build the content source in a clean workspace from reviewed JUI, JSON, locale and media files.
-2. Run package schema validation and JUI/Lua validation before signing.
-3. Run `tools/publish_game_package.py --source ./game-package --output ./published-package --private-key <secure-key-path> --version N --revision R`.
-4. Verify the output manifest and signature with the public key before upload.
-5. Upload all immutable package objects first.
-6. Fetch each uploaded object and compare its byte length and SHA-256 with the signed manifest.
-7. Publish `stable/signed_manifest.json` last. This is the channel promotion step.
-8. Run an install test on Android and Windows against the production HTTPS origin.
-9. Retain the previous stable manifest and all referenced package objects for rollback.
+- Manifest URL: `https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json`
+- Public key: repository variable `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`, passed into builds as a Dart define.
+- Private key: repository secret `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM`, used only by the publishing workflow.
 
-Never publish the channel pointer before all referenced objects are available and verified.
+The updater must allow the GitHub release redirect chain without weakening signature/hash verification. It must map each logical manifest path to its signed flat `assetName` for release downloads. Bundled packages without `assetName` continue to use their existing local paths.
 
 ## Release channels and rollback
 
-- `stable` is the default channel for normal players.
-- `preview` may be added later as a separate manifest URL, never as an implicit production switch.
-- Promote by replacing only the channel manifest with a newly signed, higher version/revision.
-- Rollback by publishing a new, higher package revision containing the previous known-good content. Do not lower the package version: the client anti-rollback high-water mark intentionally rejects downgrades.
-- Keep at least the current and previous known-good package objects available.
-- A failed download, verification or activation must leave the currently active package playable.
+- The latest non-draft, non-prerelease release is the stable channel.
+- A future preview channel can use prereleases and an explicit preview manifest URL.
+- Promote by publishing a new, higher version/revision release.
+- Roll back by publishing a new, higher revision containing the previous known-good content. Do not move the client high-water mark backward.
+- Keep the previous known-good release available.
+- A failed download, verification or activation leaves the currently active package playable offline.
 
-## Required automated acceptance tests
+## Required acceptance tests
 
-- Fresh install: successful signed download, progress, verification and activation.
-- No feed configuration: bundled recovery package launches.
-- Offline returning launch: last verified package launches before network access.
-- Interrupted download and cancellation: staging is discarded; active package is unchanged.
-- Invalid signature, invalid hash, wrong byte length, path traversal and oversized package: rejected.
-- Wrong package ID or incompatible runtime API: rejected.
-- Downgrade and replayed older channel manifest: rejected.
-- Corrupt activation metadata: previous verified package is selected.
-- New package with missing resource: rejected before activation.
-- Android and Windows: same package manifest and signature accepted; local package remains playable in airplane mode.
+- Fresh install downloads a signed GitHub Release package, reports progress and activates only after complete verification.
+- No key/feed configuration uses the bundled recovery package.
+- Returning launch loads the local verified package before checking GitHub.
+- GitHub's release redirect chain succeeds; arbitrary external redirects, HTTP, loops and excessive hops fail.
+- Invalid signature, hash, byte length, path, asset name, package size, package ID or runtime API fail closed.
+- Interrupted download/cancellation leaves the active package unchanged.
+- Downgrades/replayed old manifests are rejected.
+- Android and Windows accept the same signed package and remain playable offline.
 
-## Production activation checklist
+## Setup checklist
 
-- [ ] Hosting account and dedicated package hostname exist.
-- [ ] HTTPS certificate is valid and direct object requests do not redirect across origins.
-- [ ] RSA keypair is generated; private key is stored securely and backed up.
-- [ ] Public key is fingerprinted and encoded for build configuration.
-- [ ] First real incremental-game package passes local validation and signing.
-- [ ] Immutable package objects are uploaded and re-fetched for hash verification.
-- [ ] Stable manifest is published last.
-- [ ] Repository variables are configured and a new Android/Windows build is produced.
-- [ ] Production install/update/rollback tests pass on both platforms.
-- [ ] Key rotation and incident rollback procedure are documented.
+- [ ] Generate the RSA keypair locally; keep the private key out of the repository.
+- [ ] Add `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM` as a GitHub Actions repository secret.
+- [ ] Add `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64` as a GitHub Actions repository variable.
+- [ ] Confirm the app build uses the stable GitHub Release manifest URL.
+- [ ] Run the publishing workflow for the first package version.
+- [ ] Verify release assets and signed manifest.
+- [ ] Test fresh install, update, offline launch and rollback on Android and Windows.
 
-## Current blockers
-
-The code repository does not contain credentials or a live hosting account. The production feed cannot be deployed or configured by a source-code commit alone. Until the external checklist is completed, the app must retain its bundled recovery package as the playable source of truth.
+No external hosting account, domain or storage service is required.
