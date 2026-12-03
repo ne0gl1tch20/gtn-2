@@ -67,6 +67,7 @@ def main() -> None:
         fail("Output directory must not be inside the source directory.")
 
     files = []
+    release_asset_names = set()
     for path in sorted(source.rglob("*")):
         if path.is_symlink():
             fail(f"Symbolic links are not allowed: {path}")
@@ -94,6 +95,9 @@ def main() -> None:
         )
         if len(asset_name) > 180:
             fail(f"Release asset name is too long: {relative}")
+        if asset_name.casefold() in release_asset_names:
+            fail(f"GitHub Release asset name collision: {asset_name}")
+        release_asset_names.add(asset_name.casefold())
         files.append({
             "path": relative,
             "assetName": asset_name,
