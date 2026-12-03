@@ -41,7 +41,7 @@ The updater follows only the expected GitHub release redirect chain: the reposit
 
    ```sh
    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out gtn2-package-private.pem
-   openssl pkey -in gtn2-package-private.pem -pubout -outform DER | base64 -w0
+   openssl pkey -in gtn2-package-private.pem -pubout -outform DER | openssl base64 -A
    ```
 
    Keep the private PEM file locally. Copy only the base64 output from the second command into the public repository variable.
