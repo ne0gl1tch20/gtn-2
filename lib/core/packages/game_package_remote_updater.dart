@@ -1,9 +1,10 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
+import 'package:jarrlyyui_language/jarrlyyui_language.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'game_package_repository.dart';
@@ -49,8 +50,8 @@ class GamePackageRemoteUpdater {
        _publicKeyBase64 = publicKeyBase64;
 
   static const int maxManifestBytes = 256 * 1024;
-  static const int maxFileBytes = 8 * 1024 * 1024;
-  static const int maxPackageBytes = 64 * 1024 * 1024;
+  static const int maxFileBytes = 5 * 1024 * 1024;
+  static const int maxPackageBytes = 20 * 1024 * 1024;
   static const int maxFileCount = 64;
 
   final HttpClient _httpClient;
@@ -58,7 +59,7 @@ class GamePackageRemoteUpdater {
   final String _manifestUrl;
   final String _publicKeyBase64;
 
-  Future<GamePackageUpdateResult?> refresh({
+  Future<GamePackageUpdateResult> refresh({
     GamePackageDownloadProgress? onProgress,
     bool Function()? isCancelled,
   }) async {
@@ -76,6 +77,7 @@ class GamePackageRemoteUpdater {
       throw const FormatException('Package manifest URL must use HTTPS.');
     }
 
+    _httpClient.connectionTimeout = const Duration(seconds: 10);
     final root = Directory(
       '${(await _supportDirectory()).path}${Platform.pathSeparator}gtn2-packages',
     );
@@ -99,21 +101,49 @@ class GamePackageRemoteUpdater {
       throw const FormatException('Package exceeds the remote delivery limits.');
     }
 
-    final active = await _readPointer(root);
-    final highestVersion = await _readHighWater(root);
-    final incoming = _versionKey(manifest.packageVersion, manifest.revision);
-    final activeKey = active == null
-        ? 0
-        : _versionKey(active.$1, active.$2);
-    if (incoming < activeKey || incoming < highestVersion) {
+    final active = await _readActivePackage(root);
+    final highWater = await _readHighWater(root);
+    if (active != null &&
+        _compareVersion(
+              manifest.packageVersion,
+              manifest.revision,
+              active.$1,
+              active.$2,
+            ) <
+            0) {
       throw const FormatException('Package downgrade rejected.');
     }
-    if (incoming == activeKey && incoming == highestVersion) {
+    if (highWater != null &&
+        _compareVersion(
+              manifest.packageVersion,
+              manifest.revision,
+              highWater.$1,
+              highWater.$2,
+            ) <
+            0) {
+      throw const FormatException('Package is older than the accepted version.');
+    }
+    if (active != null &&
+        highWater != null &&
+        _compareVersion(
+              manifest.packageVersion,
+              manifest.revision,
+              active.$1,
+              active.$2,
+            ) ==
+            0 &&
+        _compareVersion(
+              manifest.packageVersion,
+              manifest.revision,
+              highWater.$1,
+              highWater.$2,
+            ) ==
+            0) {
       return GamePackageUpdateResult(
         updated: false,
         packageVersion: manifest.packageVersion,
         revision: manifest.revision,
-        packageDirectory: Directory(active!. $3),
+        packageDirectory: Directory(active.$3),
       );
     }
 
@@ -130,6 +160,9 @@ class GamePackageRemoteUpdater {
 
     var receivedTotal = 0;
     try {
+      await File(
+        '${staging.path}${Platform.pathSeparator}signed_manifest.json',
+      ).writeAsBytes(envelopeBytes, flush: true);
       final baseUri = manifestUri.resolve('./');
       for (final file in manifest.files) {
         if (isCancelled?.call() ?? false) {
@@ -150,15 +183,10 @@ class GamePackageRemoteUpdater {
           isCancelled: isCancelled,
           onChunk: (count) {
             receivedTotal += count;
-            onProgress?.call(
-              receivedTotal,
-              manifest.totalBytes,
-              file.path,
-            );
+            onProgress?.call(receivedTotal, manifest.totalBytes, file.path);
           },
         );
-        if (bytes.length != file.bytes ||
-            _sha256(bytes) != file.sha256) {
+        if (bytes.length != file.bytes || _sha256(bytes) != file.sha256) {
           throw FormatException(
             'Package integrity check failed for ${file.path}.',
           );
@@ -178,12 +206,17 @@ class GamePackageRemoteUpdater {
         await destination.delete(recursive: true);
       }
       await staging.rename(destination.path);
-      await _writeAtomically(
-        File('${root.path}${Platform.pathSeparator}highest_version.txt'),
-        incoming.toString(),
+
+      // Immutable pointer/high-water records avoid replacing a live pointer.
+      // A partially written new record is ignored on the next startup.
+      await _writeImmutableRecord(
+        root,
+        'high-water-${manifest.packageVersion}-${manifest.revision}.txt',
+        '${manifest.packageVersion}:${manifest.revision}',
       );
-      await _writeAtomically(
-        File('${root.path}${Platform.pathSeparator}active_package.json'),
+      await _writeImmutableRecord(
+        root,
+        'active-${manifest.packageVersion}-${manifest.revision}.json',
         jsonEncode({
           'packageVersion': manifest.packageVersion,
           'revision': manifest.revision,
@@ -202,6 +235,96 @@ class GamePackageRemoteUpdater {
       }
       rethrow;
     }
+  }
+
+  Future<(int, int, String)?> _readActivePackage(Directory root) async {
+    final files = await root
+        .list()
+        .where((entity) => entity is File)
+        .cast<File>()
+        .toList();
+    final candidates = <(int, int, String)>[];
+    for (final file in files) {
+      final match = RegExp(r'^active-(\d+)-(\d+)\.json$')
+          .firstMatch(file.uri.pathSegments.last);
+      if (match == null) continue;
+      final version = int.tryParse(match.group(1)!);
+      final revision = int.tryParse(match.group(2)!);
+      if (version == null || revision == null) continue;
+      try {
+        final value = jsonDecode(await file.readAsString());
+        if (value is! Map<String, dynamic> ||
+            value['packageVersion'] != version ||
+            value['revision'] != revision ||
+            value['directory'] != 'package-$version-$revision') {
+          continue;
+        }
+        final directory = Directory(
+          '${root.path}${Platform.pathSeparator}package-$version-$revision',
+        );
+        if (!await directory.exists()) continue;
+        final manifestFile = File(
+          '${directory.path}${Platform.pathSeparator}signed_manifest.json',
+        );
+        if (!await manifestFile.exists()) continue;
+        final envelope = _decodeEnvelope(await manifestFile.readAsBytes());
+        final payload = base64.decode(envelope.payloadBase64);
+        await _verifySignature(payload, envelope.signatureBase64);
+        final decoded = jsonDecode(utf8.decode(payload));
+        if (decoded is! Map<String, dynamic>) continue;
+        final manifest = GamePackageManifest.fromJson(decoded);
+        if (manifest.packageVersion != version ||
+            manifest.revision != revision) {
+          continue;
+        }
+        await _validateStagedPackage(directory, manifest);
+        candidates.add((version, revision, directory.path));
+      } catch (_) {
+        // Ignore corrupt pointers and fall back to the previous verified one.
+      }
+    }
+    candidates.sort(
+      (a, b) => _compareVersion(b.$1, b.$2, a.$1, a.$2),
+    );
+    return candidates.firstOrNull;
+  }
+
+  Future<(int, int)?> _readHighWater(Directory root) async {
+    final files = await root
+        .list()
+        .where((entity) => entity is File)
+        .cast<File>()
+        .toList();
+    (int, int)? highest;
+    for (final file in files) {
+      final match = RegExp(r'^high-water-(\d+)-(\d+)\.txt$')
+          .firstMatch(file.uri.pathSegments.last);
+      if (match == null) continue;
+      final version = int.tryParse(match.group(1)!);
+      final revision = int.tryParse(match.group(2)!);
+      if (version == null || revision == null) continue;
+      if (highest == null ||
+          _compareVersion(version, revision, highest.$1, highest.$2) > 0) {
+        highest = (version, revision);
+      }
+    }
+    return highest;
+  }
+
+  Future<void> _writeImmutableRecord(
+    Directory root,
+    String fileName,
+    String contents,
+  ) async {
+    final destination = File(
+      '${root.path}${Platform.pathSeparator}$fileName',
+    );
+    if (await destination.exists()) return;
+    final temporary = File(
+      '${destination.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    await temporary.writeAsString(contents, flush: true);
+    await temporary.rename(destination.path);
   }
 
   Future<void> _validateStagedPackage(
@@ -251,16 +374,20 @@ class GamePackageRemoteUpdater {
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json, */*');
     request.headers.set(HttpHeaders.userAgentHeader, 'GTN2-GamePackage/1');
-    final response = await request.close();
+    final response = await request.close().timeout(
+      const Duration(seconds: 20),
+    );
     if (response.statusCode != HttpStatus.ok) {
-      throw HttpException('Package server returned HTTP ${response.statusCode}.');
+      throw HttpException(
+        'Package server returned HTTP ${response.statusCode}.',
+      );
     }
     if (response.contentLength > maxBytes) {
       throw const FormatException('Package response exceeds its size limit.');
     }
     final builder = BytesBuilder(copy: false);
     var received = 0;
-    await for (final chunk in response) {
+    await for (final chunk in response.timeout(const Duration(seconds: 30))) {
       if (isCancelled?.call() ?? false) {
         throw const _DownloadCancelled();
       }
@@ -296,9 +423,7 @@ class GamePackageRemoteUpdater {
   static _SignedEnvelope _decodeEnvelope(List<int> bytes) {
     final value = jsonDecode(utf8.decode(bytes));
     if (value is! Map<String, dynamic> ||
-        value.keys.toSet().difference(
-          {'payloadBase64', 'signatureBase64'},
-        ).isNotEmpty ||
+        value.length != 2 ||
         value['payloadBase64'] is! String ||
         value['signatureBase64'] is! String) {
       throw const FormatException('Malformed signed package envelope.');
@@ -311,21 +436,20 @@ class GamePackageRemoteUpdater {
 
   static RsaPublicKey _parseSubjectPublicKeyInfo(List<int> der) {
     final reader = _DerReader(der);
-    final outer = reader.readElement(0x30);
-    final sequence = _DerReader(outer);
-    sequence.readElement(0x30); // RSA algorithm identifier.
-    final bitString = sequence.readElement(0x03);
+    final outer = _DerReader(reader.readElement(0x30));
+    outer.readElement(0x30); // RSA algorithm identifier.
+    final bitString = outer.readElement(0x03);
     if (bitString.isEmpty || bitString.first != 0) {
       throw const FormatException('Invalid RSA public key bit string.');
     }
-    final rsaReader = _DerReader(bitString.sublist(1));
-    final rsaSequence = _DerReader(rsaReader.readElement(0x30));
+    final rsaSequence = _DerReader(
+      _DerReader(bitString.sublist(1)).readElement(0x30),
+    );
     final modulus = rsaSequence.readElement(0x02);
     final exponent = rsaSequence.readElement(0x02);
-    if (modulus.isEmpty ||
-        exponent.isEmpty ||
-        modulus.length < 256 ||
+    if (modulus.length < 256 ||
         modulus.length > 1025 ||
+        exponent.isEmpty ||
         exponent.length > 8) {
       throw const FormatException('RSA package public key is invalid.');
     }
@@ -343,6 +467,55 @@ class GamePackageRemoteUpdater {
     return value.sublist(start);
   }
 
+  static int _compareVersion(int av, int ar, int bv, int br) {
+    final versionOrder = av.compareTo(bv);
+    return versionOrder == 0 ? ar.compareTo(br) : versionOrder;
+  }
+
   static String _sha256(List<int> bytes) =>
-      Sha256().hash(bytes).then((hash) => hash.bytes).toString();
+      crypto.sha256.convert(bytes).toString();
+}
+
+class _SignedEnvelope {
+  const _SignedEnvelope({
+    required this.payloadBase64,
+    required this.signatureBase64,
+  });
+
+  final String payloadBase64;
+  final String signatureBase64;
+}
+
+class _DownloadCancelled implements Exception {
+  const _DownloadCancelled();
+}
+
+class _DerReader {
+  _DerReader(this.bytes);
+
+  final List<int> bytes;
+  int _offset = 0;
+
+  List<int> readElement(int expectedTag) {
+    if (_offset + 2 > bytes.length || bytes[_offset++] != expectedTag) {
+      throw const FormatException('Invalid DER public key structure.');
+    }
+    var length = bytes[_offset++];
+    if ((length & 0x80) != 0) {
+      final count = length & 0x7f;
+      if (count == 0 || count > 4 || _offset + count > bytes.length) {
+        throw const FormatException('Invalid DER length.');
+      }
+      length = 0;
+      for (var index = 0; index < count; index++) {
+        length = (length << 8) | bytes[_offset++];
+      }
+    }
+    if (length < 0 || _offset + length > bytes.length) {
+      throw const FormatException('Truncated DER public key.');
+    }
+    final result = bytes.sublist(_offset, _offset + length);
+    _offset += length;
+    return result;
+  }
 }
