@@ -38,7 +38,9 @@ class GamePackageRuntime {
     );
     final value = execution.value;
     if (value is! Map) {
-      throw const FormatException('Game package entry script must return a table.');
+      throw const FormatException(
+        'Game package entry script must return a table.',
+      );
     }
     final contract = Map<String, Object?>.from(value);
     final actions = contract['actions'];
