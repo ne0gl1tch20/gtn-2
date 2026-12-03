@@ -104,11 +104,19 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
     required this.onContinue,
     this.loading = false,
     this.error,
+    this.receivedBytes = 0,
+    this.totalBytes = 0,
+    this.currentFile = '',
+    this.onCancel,
   });
 
   final Future<void> Function() onContinue;
   final bool loading;
   final String? error;
+  final int receivedBytes;
+  final int totalBytes;
+  final String currentFile;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +150,7 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'GTN2 will verify its bundled starter package first. It includes the first playable screen, economy rules, upgrade catalog and English strings. It works offline; online package updates will be added separately.',
+                    'GTN2 downloads its signed game package separately from the app, then verifies every file before activation. The installed package stays available offline. If online delivery is not configured yet or a download fails, GTN2 uses its verified bundled recovery package.',
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       height: 1.45,
@@ -161,7 +169,7 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Bundled starter package · available offline',
+                            'Signed game package · verified before launch',
                           ),
                         ),
                       ],
@@ -176,9 +184,33 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                   ],
                   if (loading) ...[
                     const SizedBox(height: 20),
-                    const LinearProgressIndicator(),
+                    LinearProgressIndicator(
+                      value: totalBytes > 0
+                          ? (receivedBytes / totalBytes).clamp(0.0, 1.0)
+                          : null,
+                    ),
                     const SizedBox(height: 8),
-                    const Text('Verifying package files…'),
+                    Text(
+                      totalBytes > 0
+                          ? '${(receivedBytes / totalBytes * 100).round()}% · ${(receivedBytes / 1024).toStringAsFixed(0)} KB / ${(totalBytes / 1024).toStringAsFixed(0)} KB'
+                          : 'Connecting to the package server…',
+                    ),
+                    if (currentFile.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        currentFile,
+                        style: theme.textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: onCancel,
+                        child: const Text('Cancel download'),
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 28),
                   FilledButton(
@@ -187,8 +219,8 @@ class ResourceDownloadConfirmationPage extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Text(
                         loading
-                            ? 'VERIFYING STARTER PACKAGE…'
-                            : 'VERIFY AND CONTINUE',
+                            ? 'PREPARING GAME PACKAGE…'
+                            : 'DOWNLOAD AND CONTINUE',
                       ),
                     ),
                   ),
