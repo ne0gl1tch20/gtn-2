@@ -190,10 +190,7 @@ class GamePackageSignatureVerifier {
             : Uint8List.fromList(manifestBytes),
         signature: Signature(
           signatureBytes,
-          publicKey: SimplePublicKey(
-            publicKeyBytes,
-            type: KeyPairType.ed25519,
-          ),
+          publicKey: SimplePublicKey(publicKeyBytes, type: KeyPairType.ed25519),
         ),
       );
     } on FormatException {
