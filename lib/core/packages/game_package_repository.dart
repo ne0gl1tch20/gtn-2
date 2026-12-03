@@ -1,0 +1,224 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
+import 'package:jarrlyyui_language/jarrlyyui_language.dart';
+
+const String gtn2GamePackageId = 'com.jarrlyyy.guessthenumber.game';
+const int gtn2RuntimeApi = 1;
+const int _maxPackageBytes = 20 * 1024 * 1024;
+const int _maxFileBytes = 5 * 1024 * 1024;
+const String _assetRoot = 'assets/game_package/';
+
+enum GamePackageFileKind { ui, catalog, localization, image, audio, font }
+
+class GamePackageFile {
+  const GamePackageFile({
+    required this.path,
+    required this.kind,
+    required this.bytes,
+    required this.sha256,
+  });
+
+  final String path;
+  final GamePackageFileKind kind;
+  final int bytes;
+  final String sha256;
+
+  factory GamePackageFile.fromJson(Object? value) {
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('Package file entry must be an object.');
+    }
+    final path = value['path'];
+    final kindName = value['kind'];
+    final bytes = value['bytes'];
+    final digest = value['sha256'];
+    final kind = GamePackageFileKind.values
+        .where((candidate) => candidate.name == kindName)
+        .firstOrNull;
+
+    if (path is! String ||
+        !_isSafePackagePath(path) ||
+        kind == null ||
+        bytes is! int ||
+        bytes < 0 ||
+        bytes > _maxFileBytes ||
+        digest is! String ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
+      throw const FormatException('Package file entry is invalid.');
+    }
+    return GamePackageFile(
+      path: path,
+      kind: kind,
+      bytes: bytes,
+      sha256: digest,
+    );
+  }
+}
+
+class GamePackageManifest {
+  const GamePackageManifest({
+    required this.packageId,
+    required this.packageVersion,
+    required this.revision,
+    required this.minRuntimeApi,
+    required this.maxRuntimeApi,
+    required this.entryScreen,
+    required this.totalBytes,
+    required this.files,
+  });
+
+  final String packageId;
+  final int packageVersion;
+  final int revision;
+  final int minRuntimeApi;
+  final int maxRuntimeApi;
+  final String entryScreen;
+  final int totalBytes;
+  final List<GamePackageFile> files;
+
+  factory GamePackageManifest.fromJson(
+    Map<String, dynamic> json, {
+    int runtimeApi = gtn2RuntimeApi,
+  }) {
+    if (json['schemaVersion'] != 1 ||
+        json['packageId'] != gtn2GamePackageId ||
+        json['packageVersion'] is! int ||
+        json['revision'] is! int ||
+        json['minRuntimeApi'] is! int ||
+        json['maxRuntimeApi'] is! int ||
+        json['entryScreen'] is! String ||
+        json['totalBytes'] is! int ||
+        json['files'] is! List) {
+      throw const FormatException('Unsupported or malformed game package manifest.');
+    }
+
+    final files = (json['files'] as List)
+        .map(GamePackageFile.fromJson)
+        .toList(growable: false);
+    final paths = files.map((file) => file.path).toSet();
+    final computedBytes = files.fold<int>(0, (sum, file) => sum + file.bytes);
+    final minApi = json['minRuntimeApi'] as int;
+    final maxApi = json['maxRuntimeApi'] as int;
+    final version = json['packageVersion'] as int;
+    final revision = json['revision'] as int;
+    final totalBytes = json['totalBytes'] as int;
+    final entryScreen = json['entryScreen'] as String;
+
+    if (version < 1 ||
+        revision < 1 ||
+        minApi < 1 ||
+        maxApi < minApi ||
+        runtimeApi < minApi ||
+        runtimeApi > maxApi ||
+        totalBytes < 0 ||
+        totalBytes > _maxPackageBytes ||
+        computedBytes != totalBytes ||
+        paths.length != files.length ||
+        !RegExp(r'^[a-zA-Z0-9_.-]+(?:\.[a-zA-Z0-9_.-]+)*$')
+            .hasMatch(entryScreen) ||
+        !files.any(
+          (file) => file.kind == GamePackageFileKind.ui,
+        )) {
+      throw const FormatException('Game package manifest failed validation.');
+    }
+
+    return GamePackageManifest(
+      packageId: gtn2GamePackageId,
+      packageVersion: version,
+      revision: revision,
+      minRuntimeApi: minApi,
+      maxRuntimeApi: maxApi,
+      entryScreen: entryScreen,
+      totalBytes: totalBytes,
+      files: files,
+    );
+  }
+}
+
+class LoadedGamePackage {
+  const LoadedGamePackage({
+    required this.manifest,
+    required this.files,
+    required this.entryScreen,
+  });
+
+  final GamePackageManifest manifest;
+  final Map<String, String> files;
+  final JuiDocument entryScreen;
+  bool get isBundledStarter => true;
+}
+
+class GamePackageRepository {
+  const GamePackageRepository();
+
+  Future<LoadedGamePackage> loadBundledStarter({
+    AssetBundle? bundle,
+  }) async {
+    final assets = bundle ?? rootBundle;
+    final manifestText = await assets.loadString(
+      '${_assetRoot}manifest.json',
+    );
+    final decoded = jsonDecode(manifestText);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Bundled package manifest must be an object.');
+    }
+    final manifest = GamePackageManifest.fromJson(decoded);
+    final loadedFiles = <String, String>{};
+    JuiDocument? entryScreen;
+
+    for (final file in manifest.files) {
+      final assetPath = '$_assetRoot${file.path}';
+      final content = await assets.loadString(assetPath);
+      final bytes = utf8.encode(content);
+      if (bytes.length != file.bytes ||
+          sha256.convert(bytes).toString() != file.sha256) {
+        throw FormatException('Bundled package file failed integrity check: ${file.path}');
+      }
+
+      switch (file.kind) {
+        case GamePackageFileKind.ui:
+          final parsed = JuiParser().parse(content);
+          if (!parsed.isSuccess || parsed.document == null) {
+            throw FormatException('Invalid declarative screen: ${file.path}');
+          }
+          if (parsed.document!.id == manifest.entryScreen) {
+            entryScreen = parsed.document;
+          }
+        case GamePackageFileKind.catalog:
+        case GamePackageFileKind.localization:
+          final data = jsonDecode(content);
+          if (data is! Map<String, dynamic> || data['schemaVersion'] != 1) {
+            throw FormatException('Invalid package JSON document: ${file.path}');
+          }
+        case GamePackageFileKind.image:
+        case GamePackageFileKind.audio:
+        case GamePackageFileKind.font:
+          throw FormatException(
+            'Binary starter assets must be loaded through the binary asset API: ${file.path}',
+          );
+      }
+      loadedFiles[file.path] = content;
+    }
+
+    if (entryScreen == null) {
+      throw const FormatException('Package entry screen is missing.');
+    }
+    return LoadedGamePackage(
+      manifest: manifest,
+      files: Map.unmodifiable(loadedFiles),
+      entryScreen: entryScreen,
+    );
+  }
+}
+
+bool _isSafePackagePath(String path) {
+  if (path.isEmpty ||
+      path.startsWith('/') ||
+      path.contains('\\') ||
+      path.contains(':') ||
+      path.split('/').any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
+    return false;
+  }
+  return RegExp(r'^[a-zA-Z0-9_./-]+$').hasMatch(path);
+}
