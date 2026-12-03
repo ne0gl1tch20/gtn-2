@@ -5,7 +5,7 @@ Source of truth: `docs/FINITE_PARITY_PLAN.md` and `docs/GTN2_GAME_PACKAGE_ARCHIT
 
 ## Decision
 
-Use **GitHub Releases as the only remote game-package host**. Use GitHub Actions to validate, sign and publish each immutable package release. No Cloudflare, object-storage bucket, custom domain, third-party hosting account or paid hosting service is part of this design.
+Use **GitHub Releases as the remote game-package host**. GitHub Actions validates, signs and publishes each immutable package release.
 
 The installed Flutter app remains the trusted shell/runtime. Releases contain only declarative JUI screens, validated JSON catalogs, localization, media/fonts and bounded Lua interpreted by the runtime already shipped in the app. Never publish native executable code, replacement APKs or arbitrary Dart binaries as game content.
 
@@ -71,7 +71,7 @@ Use the built-in `GITHUB_TOKEN` with `contents: write`; no personal access token
 
 ## App configuration
 
-- Manifest URL: `https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json`
+- Manifest URL: `https://github.com/ne0gl1tch20/gtn-2/releases/download/game-stable/signed_manifest.json`
 - Public key: repository variable `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64`, passed into builds as a Dart define.
 - Private key: repository secret `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM`, used only by the publishing workflow.
 
