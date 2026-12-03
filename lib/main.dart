@@ -21,6 +21,7 @@ import 'core/legacy/invisible_trait_engine.dart';
 import 'core/legacy/legacy_systems_engine.dart';
 import 'core/liveops/live_ops_repository.dart';
 import 'core/numbers/big_number.dart';
+import 'core/packages/game_package_repository.dart';
 import 'core/progression/progression_calculator.dart';
 import 'core/progression/progression_engine.dart';
 import 'core/progression/progression_state.dart';
@@ -195,6 +196,9 @@ class _GameHomePageState extends State<GameHomePage>
   bool _isLoading = true;
   bool _isPlayerProfileLoaded = false;
   bool _welcomeAccepted = false;
+  LoadedGamePackage? _loadedGamePackage;
+  bool _isPackageLoading = false;
+  String? _packageError;
   GameSettings? _menuStudioPreviewSettings;
   String _message = 'Make your move.';
 
@@ -989,10 +993,50 @@ class _GameHomePageState extends State<GameHomePage>
           _playerProfile = profile;
           _isPlayerProfileLoaded = true;
         });
+        if (profile.resourcesConfirmed) {
+          unawaited(_loadBundledStarterPackage(confirmProfile: false));
+        }
       }
     } on Exception {
       // A missing or unreadable profile never blocks loading the game.
       if (mounted) setState(() => _isPlayerProfileLoaded = true);
+    }
+  }
+
+  Future<void> _loadBundledStarterPackage({
+    required bool confirmProfile,
+  }) async {
+    if (_isPackageLoading) return;
+    setState(() {
+      _isPackageLoading = true;
+      _packageError = null;
+    });
+    try {
+      final package = await const GamePackageRepository()
+          .loadBundledStarter();
+      var profile = _playerProfile;
+      if (confirmProfile) {
+        profile = await _playerProfileStore.save(
+          profile.copyWith(resourcesConfirmed: true),
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _loadedGamePackage = package;
+        _playerProfile = profile;
+        _isPackageLoading = false;
+        _packageError = null;
+        _message = 'Starter package v${package.manifest.packageVersion} verified.';
+      });
+      if (confirmProfile) {
+        unawaited(_syncPlayerProfileToSave(profile));
+      }
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isPackageLoading = false;
+        _packageError = 'GTN2 could not verify its starter resources. ${error.toString()}';
+      });
     }
   }
 
@@ -1839,14 +1883,13 @@ class _GameHomePageState extends State<GameHomePage>
         },
       );
     }
-    if (!_playerProfile.resourcesConfirmed) {
+    if (!_playerProfile.resourcesConfirmed || _loadedGamePackage == null) {
       return ResourceDownloadConfirmationPage(
-        onContinue: () async {
-          final updated = _playerProfile.copyWith(resourcesConfirmed: true);
-          final saved = await _playerProfileStore.save(updated);
-          if (!mounted) return;
-          setState(() => _playerProfile = saved);
-        },
+        loading: _isPackageLoading,
+        error: _packageError,
+        onContinue: () => _loadBundledStarterPackage(
+          confirmProfile: !_playerProfile.resourcesConfirmed,
+        ),
       );
     }
     return IncrementalGamePage(
@@ -1863,6 +1906,7 @@ class _GameHomePageState extends State<GameHomePage>
       playerName: _playerProfile.username.isEmpty
           ? 'Player'
           : _playerProfile.username,
+      packageVersion: _loadedGamePackage!.manifest.packageVersion,
       incomePerSecond: _incomePerSecond,
     );
   }
