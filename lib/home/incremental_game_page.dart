@@ -96,8 +96,10 @@ class IncrementalGamePage extends StatelessWidget {
           switch (index) {
             case 1:
               onUpgradeShop();
+              break;
             case 2:
               onPrestige();
+              break;
             case 3:
               showDialog<void>(
                 context: context,
@@ -121,8 +123,10 @@ class IncrementalGamePage extends StatelessWidget {
                   ],
                 ),
               );
+              break;
             case 4:
               onSettings();
+              break;
           }
         },
         destinations: const [
