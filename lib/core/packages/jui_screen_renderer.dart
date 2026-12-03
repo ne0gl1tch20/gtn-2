@@ -98,10 +98,7 @@ class JuiScreenRenderer extends StatelessWidget {
           children: _withGap(children, gap, Axis.horizontal),
         );
       case 'stack':
-        return Stack(
-          alignment: Alignment.center,
-          children: children,
-        );
+        return Stack(alignment: Alignment.center, children: children);
       case 'scroll':
         return SingleChildScrollView(
           child: Column(
@@ -130,10 +127,7 @@ class JuiScreenRenderer extends StatelessWidget {
           children: [...items, ...children],
         );
       case 'text':
-        return Text(
-          _textFor(node),
-          style: _textStyle(context, node.style),
-        );
+        return Text(_textFor(node), style: _textStyle(context, node.style));
       case 'input':
         final binding = node.binding!;
         final type = node.type ?? 'text';
@@ -155,16 +149,17 @@ class JuiScreenRenderer extends StatelessWidget {
       case 'button':
         final action = node.action;
         final enabledBinding = node.attributes['enabled'] as String?;
-        final enabled = enabledBinding == null ||
-            bindings[enabledBinding] != false;
+        final enabled =
+            enabledBinding == null || bindings[enabledBinding] != false;
         return FilledButton(
           onPressed: action == null || !enabled ? null : () => onAction(action),
           child: children.isEmpty
-              ? Text(node.key == null ? label ?? action ?? 'Continue' : _localized(node.key!))
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: children,
-                ),
+              ? Text(
+                  node.key == null
+                      ? label ?? action ?? 'Continue'
+                      : _localized(node.key!),
+                )
+              : Column(mainAxisSize: MainAxisSize.min, children: children),
         );
       case 'toggle':
         final binding = node.binding!;
