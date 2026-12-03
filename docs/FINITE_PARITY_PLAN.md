@@ -68,13 +68,13 @@ The game package is independently versioned from the app. Its manifest records p
 - [x] GTN2 welcome screen and local profile creation are wired into first launch.
 - [x] Resource confirmation is persisted in player-profile schema v3; schema v1/v2 profiles still load.
 - [x] Bundled recovery package manifest, path/size/schema validation, exact byte checks and SHA-256 verification are implemented.
-- [x] Remote package updater verifies signed RSA-SHA256 envelopes, enforces HTTPS and allowlisted GitHub Release asset redirects, stages signed assets, reports byte progress, supports cancellation, validates JUI/JSON/Lua files and records anti-rollback metadata.
+- [x] Remote package updater verifies signed RSA-SHA256 envelopes, enforces HTTPS and allowlisted GitHub Release asset redirects, resolves immutable versioned release tags from the signed manifest, stages signed assets, reports byte progress, supports cancellation, validates JUI/JSON/Lua files and records anti-rollback metadata.
 - [x] First-run resource setup invokes remote package delivery and exposes progress/cancel controls, then falls back to the verified bundled recovery package when remote delivery is unavailable.
 - [x] Returning startup loads a verified installed package or the bundled recovery package before starting a background update check.
 - [x] JUI v1 screens render through native Flutter widgets; package actions are dispatched through the Dart host allowlist.
 - [x] The bundled package includes a Lua entry contract that is syntax-validated and executed inside the isolate-backed sandbox with no host capabilities.
-- [x] A package publishing tool generates file metadata/hashes and signs the exact manifest payload using an external RSA private key.
-- [x] Android/Windows validation and debug workflows pass the package manifest URL and public verification key as optional Dart defines.
+- [x] A package publishing tool generates flattened release assets, file metadata/hashes and a signed manifest containing the immutable package release tag.
+- [x] Android/Windows builds use the fixed GitHub `game-stable` manifest URL and pass only the public verification key as a Dart define.
 - [x] Package runtime tests cover the bundled Lua entry contract; package repository and updater tests cover the existing validation/fail-closed behavior.
 
 ### Still open before the actual game build
