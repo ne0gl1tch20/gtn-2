@@ -430,6 +430,7 @@ class GamePackageRemoteUpdater {
       final target = location == null ? null : requestUri.resolve(location);
       if (target == null ||
           target.scheme != 'https' ||
+          target.port != 443 ||
           target.userInfo.isNotEmpty ||
           !(target.host == 'github.com' ||
               target.host.endsWith('.githubusercontent.com'))) {
