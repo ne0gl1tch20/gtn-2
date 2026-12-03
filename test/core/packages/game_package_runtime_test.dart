@@ -20,11 +20,11 @@ const _screen = '''screen "game.play" version 1 {
 }
 ''';
 const _economy =
-    '{"schemaVersion":1,"currency":{"id":"money","displayName":"Money"},"guessing":{"minimum":1,"maximum":100,"baseReward":10,"streakBonusPerLevel":0.05},"automation":{"enabled":false}}\n';
+    '{"schemaVersion":1,"currency":{"id":"money","displayName":"Money"},"guessing":{"minimum":1,"maximum":100,"baseReward":10,"streakBonusPerLevel":0.05},"automation":{"enabled":false}}\\n';
 const _upgrades =
-    '{"schemaVersion":1,"upgrades":[{"id":"reward_multiplier","name":"Reward Multiplier","description":"Earn more Money for each correct guess.","maxLevel":100,"baseCost":25,"costMultiplier":1.35,"effectPerLevel":0.1},{"id":"range_mastery","name":"Range Mastery","description":"Unlock larger number ranges and bigger rewards.","maxLevel":10,"baseCost":250,"costMultiplier":2.0,"effectPerLevel":10},{"id":"auto_guesser","name":"Auto Guesser","description":"Unlock a helper that makes progress between visits.","maxLevel":20,"baseCost":1000,"costMultiplier":1.8,"effectPerLevel":1}]}\n';
+    '{"schemaVersion":1,"upgrades":[{"id":"reward_multiplier","name":"Reward Multiplier","description":"Earn more Money for each correct guess.","maxLevel":100,"baseCost":25,"costMultiplier":1.35,"effectPerLevel":0.1},{"id":"range_mastery","name":"Range Mastery","description":"Unlock larger number ranges and bigger rewards.","maxLevel":10,"baseCost":250,"costMultiplier":2.0,"effectPerLevel":10},{"id":"auto_guesser","name":"Auto Guesser","description":"Unlock a helper that makes progress between visits.","maxLevel":20,"baseCost":1000,"costMultiplier":1.8,"effectPerLevel":1}]}\\n';
 const _locale =
-    '{"schemaVersion":1,"strings":{"game.title":"Guess the Number","game.range":"Find the hidden number","game.guess":"Make a guess","wallet.money":"Money"}}\n';
+    '{"schemaVersion":1,"strings":{"game.title":"Guess the Number","game.range":"Find the hidden number","game.guess":"Make a guess","wallet.money":"Money"}}\\n';
 const _lua = '''-- GTN2 game package script contract v1
 return {
   packageId = "com.jarrlyyy.guessthenumber.game",
@@ -86,10 +86,10 @@ void main() {
   test(
     'bundled package Lua entry script returns the bounded host contract',
     () async {
-        final package = await _loadFixturePackage();
+      final package = await _loadFixturePackage();
       final contract = await const GamePackageRuntime().validateEntryScript(
         package,
-        );
+      );
 
       expect(contract['packageId'], 'com.jarrlyyy.guessthenumber.game');
       expect(contract['hostApiVersion'], GamePackageRuntime.hostApiVersion);
@@ -102,37 +102,37 @@ void main() {
     tester,
   ) async {
     final package = await _loadFixturePackage();
-      final controller = TextEditingController();
-      final bindings = <String, Object?>{
-        'guess.value': '',
-        'guess.feedback': 'Make your move.',
-        'wallet.money': 'Money: 0',
-      };
-      String? action;
+    final controller = TextEditingController();
+    final bindings = <String, Object?>{
+      'guess.value': '',
+      'guess.feedback': 'Make your move.',
+      'wallet.money': 'Money: 0',
+    };
+    String? action;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: JuiScreenRenderer(
-            package: package,
-            bindings: bindings,
-            inputControllers: {'guess.value': controller},
-            onBindingChanged: (binding, value) => bindings[binding] = value,
-            onAction: (value) => action = value,
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: JuiScreenRenderer(
+          package: package,
+          bindings: bindings,
+          inputControllers: {'guess.value': controller},
+          onBindingChanged: (binding, value) => bindings[binding] = value,
+          onAction: (value) => action = value,
+        ),
       ),
     );
 
-      expect(find.text('Guess the Number'), findsOneWidget);
+    expect(find.text('Guess the Number'), findsOneWidget);
     expect(find.text('Find the hidden number'), findsOneWidget);
     expect(find.text('Make your move.'), findsOneWidget);
     expect(find.text('Money: 0'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '42');
-      expect(controller.text, '42');
-      await tester.tap(find.text('Make a guess'));
-      await tester.pump();
-      expect(action, 'game.submitGuess');
+    await tester.enterText(find.byType(TextField), '42');
+    expect(controller.text, '42');
+    await tester.tap(find.text('Make a guess'));
+    await tester.pump();
+    expect(action, 'game.submitGuess');
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      controller.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
   });
 }
