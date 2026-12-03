@@ -33,9 +33,13 @@ class GamePackageFile {
     final kindName = value['kind'];
     final bytes = value['bytes'];
     final digest = value['sha256'];
-    final kind = GamePackageFileKind.values
-        .where((candidate) => candidate.name == kindName)
-        .firstOrNull;
+    GamePackageFileKind? kind;
+    for (final candidate in GamePackageFileKind.values) {
+      if (candidate.name == kindName) {
+        kind = candidate;
+        break;
+      }
+    }
 
     if (path is! String ||
         !_isSafePackagePath(path) ||
@@ -185,12 +189,14 @@ class GamePackageRepository {
           if (parsed.document!.id == manifest.entryScreen) {
             entryScreen = parsed.document;
           }
+          break;
         case GamePackageFileKind.catalog:
         case GamePackageFileKind.localization:
           final data = jsonDecode(content);
           if (data is! Map<String, dynamic> || data['schemaVersion'] != 1) {
             throw FormatException('Invalid package JSON document: ${file.path}');
           }
+          break;
         case GamePackageFileKind.image:
         case GamePackageFileKind.audio:
         case GamePackageFileKind.font:
