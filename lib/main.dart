@@ -1860,7 +1860,9 @@ class _GameHomePageState extends State<GameHomePage>
       onSettings: _openSettings,
       loading: _isLoading,
       message: _message,
-      playerName: _playerProfile.username.isEmpty ? 'Player' : _playerProfile.username,
+      playerName: _playerProfile.username.isEmpty
+          ? 'Player'
+          : _playerProfile.username,
       incomePerSecond: _incomePerSecond,
     );
   }
