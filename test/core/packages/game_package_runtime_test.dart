@@ -57,7 +57,7 @@ void main() {
     await tester.pump();
     expect(action, 'game.submitGuess');
 
+    await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
   });
-
 }
