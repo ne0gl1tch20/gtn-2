@@ -58,14 +58,13 @@ class InstalledGamePackage {
     'bootSuccessful': bootSuccessful,
   };
 
-  InstalledGamePackage copyWith({bool? bootSuccessful}) =>
-      InstalledGamePackage(
-        version: version,
-        directoryName: directoryName,
-        manifestSha256: manifestSha256,
-        installedAtMillis: installedAtMillis,
-        bootSuccessful: bootSuccessful ?? this.bootSuccessful,
-      );
+  InstalledGamePackage copyWith({bool? bootSuccessful}) => InstalledGamePackage(
+    version: version,
+    directoryName: directoryName,
+    manifestSha256: manifestSha256,
+    installedAtMillis: installedAtMillis,
+    bootSuccessful: bootSuccessful ?? this.bootSuccessful,
+  );
 }
 
 class GamePackageStoreState {
@@ -88,17 +87,13 @@ class GamePackageStore {
   File get _activeFile =>
       File([_root.path, 'active.json'].join(Platform.pathSeparator));
 
-  File get _lastKnownGoodFile => File(
-    [_root.path, 'last-known-good.json'].join(Platform.pathSeparator),
-  );
+  File get _lastKnownGoodFile =>
+      File([_root.path, 'last-known-good.json'].join(Platform.pathSeparator));
 
   Future<GamePackageStoreState> load() async {
     final active = await _readMetadata(_activeFile);
     final lastKnownGood = await _readMetadata(_lastKnownGoodFile);
-    return GamePackageStoreState(
-      active: active,
-      lastKnownGood: lastKnownGood,
-    );
+    return GamePackageStoreState(active: active, lastKnownGood: lastKnownGood);
   }
 
   Future<Directory?> resolveActiveDirectory() async {
@@ -129,10 +124,7 @@ class GamePackageStore {
     } else if (knownGood != null) {
       await _writeMetadata(_lastKnownGoodFile, knownGood);
     }
-    await _writeMetadata(
-      _activeFile,
-      package.copyWith(bootSuccessful: false),
-    );
+    await _writeMetadata(_activeFile, package.copyWith(bootSuccessful: false));
   }
 
   Future<void> markActiveBootSuccessful() async {
@@ -181,8 +173,7 @@ class GamePackageStore {
       if (!await candidate.exists()) continue;
       try {
         final decoded = jsonDecode(await candidate.readAsString());
-        if (decoded is Map<String, dynamic> &&
-            decoded['schemaVersion'] == 1) {
+        if (decoded is Map<String, dynamic> && decoded['schemaVersion'] == 1) {
           final package = InstalledGamePackage.fromJson(decoded['package']);
           if (candidate.path != file.path) {
             final recovery = File(file.path + '.recover');
@@ -204,18 +195,12 @@ class GamePackageStore {
     return null;
   }
 
-  Future<void> _writeMetadata(
-    File file,
-    InstalledGamePackage package,
-  ) async {
+  Future<void> _writeMetadata(File file, InstalledGamePackage package) async {
     await file.parent.create(recursive: true);
     final temporary = File(file.path + '.tmp');
     final backup = File(file.path + '.bak');
     await temporary.writeAsString(
-      jsonEncode({
-        'schemaVersion': 1,
-        'package': package.toJson(),
-      }),
+      jsonEncode({'schemaVersion': 1, 'package': package.toJson()}),
       flush: true,
     );
 
