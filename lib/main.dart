@@ -23,6 +23,7 @@ import 'core/liveops/live_ops_repository.dart';
 import 'core/numbers/big_number.dart';
 import 'core/packages/game_package_remote_updater.dart';
 import 'core/packages/game_package_repository.dart';
+import 'core/packages/jui_screen_renderer.dart';
 import 'core/progression/progression_calculator.dart';
 import 'core/progression/progression_engine.dart';
 import 'core/progression/progression_state.dart';
@@ -31,7 +32,6 @@ import 'data/saves/save_data.dart';
 import 'data/saves/save_storage.dart';
 import 'dev/developer_settings_page.dart';
 import 'home/first_launch_welcome_page.dart';
-import 'home/incremental_game_page.dart';
 import 'i18n/app_localizations.dart';
 import 'legacy/legacy_pages.dart';
 import 'legacy/legacy_systems_page.dart';
@@ -206,6 +206,7 @@ class _GameHomePageState extends State<GameHomePage>
   int _packageReceivedBytes = 0;
   int _packageTotalBytes = 0;
   String _packageCurrentFile = '';
+  String _packageGuessValue = '';
   // Menu Studio preview state is retained while its old route is migrated.
   // ignore: unused_field
   GameSettings? _menuStudioPreviewSettings;
@@ -1963,22 +1964,27 @@ class _GameHomePageState extends State<GameHomePage>
         ),
       );
     }
-    return IncrementalGamePage(
-      game: _game,
-      progression: _progression,
-      controller: _controller,
-      onGuess: _submitGuess,
-      onNewGame: _newGame,
-      onUpgradeShop: _openUpgradeShop,
-      onPrestige: _openProgressionHub,
-      onSettings: _openSettings,
-      loading: _isLoading,
-      message: _message,
-      playerName: _playerProfile.username.isEmpty
-          ? 'Player'
-          : _playerProfile.username,
-      packageVersion: _loadedGamePackage!.manifest.packageVersion,
-      incomePerSecond: _incomePerSecond,
+    return JuiScreenRenderer(
+      package: _loadedGamePackage!,
+      bindings: {
+        'guess.value': _packageGuessValue,
+        'guess.feedback': _message,
+        'wallet.money': 'Money: ${_progression.money}',
+        'guess.range': '${_game.minimum}–${_game.maximum}',
+      },
+      onBindingChanged: (binding, value) {
+        if (binding == 'guess.value') {
+          setState(() => _packageGuessValue = value?.toString() ?? '');
+        }
+      },
+      onAction: (action) {
+        if (action == 'game.submitGuess') {
+          _controller.text = _packageGuessValue;
+          unawaited(_submitGuess());
+        } else {
+          debugPrint('Rejected unregistered game-package action: $action');
+        }
+      },
     );
   }
 }
