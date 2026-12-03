@@ -15,9 +15,7 @@ void main() {
       },
     );
 
-    test(
-      'rejects a non-HTTPS manifest URL before making a request',
-      () async {
+    test('rejects a non-HTTPS manifest URL before making a request', () async {
         final updater = GamePackageRemoteUpdater(
           manifestUrl: 'http://packages.example.test/manifest.json',
           publicKeyBase64: 'not-used',
@@ -27,9 +25,7 @@ void main() {
       },
     );
 
-    test(
-      'rejects manifest URLs containing embedded credentials',
-      () async {
+    test('rejects manifest URLs containing embedded credentials', () async {
         final updater = GamePackageRemoteUpdater(
           manifestUrl:
               'https://user:password@packages.example.test/manifest.json',
