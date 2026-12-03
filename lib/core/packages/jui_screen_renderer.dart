@@ -203,7 +203,7 @@ class JuiScreenRenderer extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = _localized('game.title');
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: const Text('GTN2')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
