@@ -48,6 +48,8 @@ jobs:
         shell: bash
         run: |
           for file in \
+            lib/main.dart \
+            lib/core/packages/game_package_repository.dart \
             lib/core/packages/game_package_remote_updater.dart \
             lib/core/packages/game_package_runtime.dart \
             lib/core/packages/jui_screen_renderer.dart \
