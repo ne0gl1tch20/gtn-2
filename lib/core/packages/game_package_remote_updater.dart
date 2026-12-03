@@ -286,7 +286,7 @@ class GamePackageRemoteUpdater {
     candidates.sort(
       (a, b) => _compareVersion(b.$1, b.$2, a.$1, a.$2),
     );
-    return candidates.firstOrNull;
+    return candidates.isEmpty ? null : candidates.first;
   }
 
   Future<(int, int)?> _readHighWater(Directory root) async {
