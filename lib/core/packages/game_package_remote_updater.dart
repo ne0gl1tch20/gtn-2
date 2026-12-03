@@ -73,7 +73,9 @@ class GamePackageRemoteUpdater {
     if (manifestUri == null ||
         manifestUri.scheme != 'https' ||
         manifestUri.host.isEmpty ||
-        manifestUri.userInfo.isNotEmpty) {
+        manifestUri.userInfo.isNotEmpty ||
+        manifestUri.hasQuery ||
+        manifestUri.hasFragment) {
       throw const FormatException('Package manifest URL must use HTTPS.');
     }
 
@@ -267,6 +269,7 @@ class GamePackageRemoteUpdater {
           '${directory.path}${Platform.pathSeparator}signed_manifest.json',
         );
         if (!await manifestFile.exists()) continue;
+        if (await manifestFile.length() > maxManifestBytes) continue;
         final envelope = _decodeEnvelope(await manifestFile.readAsBytes());
         final payload = base64.decode(envelope.payloadBase64);
         await _verifySignature(payload, envelope.signatureBase64);
@@ -319,7 +322,10 @@ class GamePackageRemoteUpdater {
     final destination = File(
       '${root.path}${Platform.pathSeparator}$fileName',
     );
-    if (await destination.exists()) return;
+    if (await destination.exists()) {
+      if (await destination.readAsString() == contents) return;
+      await destination.delete();
+    }
     final temporary = File(
       '${destination.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
     );
@@ -437,7 +443,12 @@ class GamePackageRemoteUpdater {
   static RsaPublicKey _parseSubjectPublicKeyInfo(List<int> der) {
     final reader = _DerReader(der);
     final outer = _DerReader(reader.readElement(0x30));
-    outer.readElement(0x30); // RSA algorithm identifier.
+    final algorithm = _DerReader(outer.readElement(0x30));
+    final algorithmOid = algorithm.readElement(0x06);
+    const rsaEncryptionOid = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+    if (!_bytesEqual(algorithmOid, rsaEncryptionOid)) {
+      throw const FormatException('Package signing key is not an RSA key.');
+    }
     final bitString = outer.readElement(0x03);
     if (bitString.isEmpty || bitString.first != 0) {
       throw const FormatException('Invalid RSA public key bit string.');
@@ -457,6 +468,14 @@ class GamePackageRemoteUpdater {
       n: _unsignedInteger(modulus),
       e: _unsignedInteger(exponent),
     );
+  }
+
+  static bool _bytesEqual(List<int> left, List<int> right) {
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
   }
 
   static List<int> _unsignedInteger(List<int> value) {
