@@ -80,7 +80,7 @@ class GamePackageStoreState {
 /// the downloader/installer must finish verification and staging before calling
 /// activate().
 class GamePackageStore {
-  GamePackageStore({required Directory root}) : _root = root;
+  GamePackageStore({required this._root});
 
   final Directory _root;
 
@@ -167,8 +167,8 @@ class GamePackageStore {
   Future<InstalledGamePackage?> _readMetadata(File file) async {
     for (final candidate in [
       file,
-      File(file.path + '.tmp'),
-      File(file.path + '.bak'),
+      File('${file.path}.tmp'),
+      File('${file.path}.bak'),
     ]) {
       if (!await candidate.exists()) continue;
       try {
@@ -176,7 +176,7 @@ class GamePackageStore {
         if (decoded is Map<String, dynamic> && decoded['schemaVersion'] == 1) {
           final package = InstalledGamePackage.fromJson(decoded['package']);
           if (candidate.path != file.path) {
-            final recovery = File(file.path + '.recover');
+            final recovery = File('${file.path}.recover');
             await recovery.writeAsString(
               await candidate.readAsString(),
               flush: true,
