@@ -49,6 +49,7 @@ void main() {
             loading: false,
             message: 'Make your move.',
             playerName: 'Player',
+            packageVersion: 1,
           ),
         ),
       );
