@@ -32,7 +32,8 @@ class GamePackageUpdateResult {
   final Directory packageDirectory;
 }
 
-/// Downloads signed declarative content only. It never loads executable code.
+/// Downloads signed declarative content and bounded Lua scripts. Lua is only
+/// executed through the separately isolated package runtime.
 ///
 /// Configure both values at build time. An absent key or URL fails closed and
 /// leaves the bundled starter package untouched.
