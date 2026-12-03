@@ -116,7 +116,7 @@ class GamePackageManifest {
     final paths = files.map((file) => file.path).toSet();
     final assetNames = files
         .where((file) => file.assetName != null)
-        .map((file) => file.assetName)
+        .map((file) => file.assetName!.toLowerCase())
         .toSet();
     final computedBytes = files.fold<int>(0, (sum, file) => sum + file.bytes);
     final minApi = json['minRuntimeApi'] as int;
