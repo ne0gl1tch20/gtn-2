@@ -12,6 +12,12 @@ GuessTheNumber 2 is a visually expressive incremental number-guessing game whose
 
 Make a guess, earn currency, buy something that makes the next guesses more rewarding, unlock automation, reach a milestone, prestige and visibly transform the game. The player should always understand what action advances them and why the next upgrade matters.
 
+## First-launch experience
+
+The first-run sequence is **Welcome to GTN2 → Choose/Create Profile → Download Resources confirmation → remaining setup → Play**. The selected profile and each completed setup step must persist independently so an interrupted setup resumes at the correct step. Returning players bypass onboarding.
+
+The resource confirmation must explain the package size and network requirement before a download begins, show real progress/retry/cancel during transfer, verify the signed package before activation, and fall back to the bundled starter package when offline. The current UI implementation only presents the confirmation and bundled-starter fallback; the remote package downloader and remaining language/accessibility/audio setup screens are still pending.
+
 ## Core loop
 
 1. Guess a hidden number inside a clear range.
@@ -56,6 +62,10 @@ Do not let retired systems continue granting hidden bonuses. Preserve legacy sav
 - No artificial energy, mandatory daily chores, loot equipment or filler currencies.
 - Compact navigation: Play, Upgrades, Prestige, Statistics and Settings.
 - Support keyboard, touch, narrow phones, desktop windows and reduced motion.
+
+## Current implementation status
+
+The first implementation slice adds a new welcome screen, profile-first setup, persisted resource-confirmation state and a redesigned incremental play surface with compact Play / Upgrades / Prestige / Stats / Settings navigation. The old game engine and several legacy reward integrations are still underneath this new screen; this is a UI and onboarding foundation, not completion of the product reset.
 
 ## Acceptance checks
 
