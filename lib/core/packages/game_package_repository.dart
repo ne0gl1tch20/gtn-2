@@ -139,7 +139,7 @@ class GamePackageManifest {
         totalBytes > _maxPackageBytes ||
         (releaseTag != null &&
             (releaseTag is! String ||
-                !RegExp(r'^game-v[1-9][0-9]*-r[1-9][0-9]*
+                releaseTag != 'game-v$version-r$revision')) ||
         computedBytes != totalBytes ||
         paths.length != files.length ||
         assetNames.length !=
