@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui' show FontFeature;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jarrlyyui_language/jarrlyyui_language.dart';
 
 import 'game_package_repository.dart';
