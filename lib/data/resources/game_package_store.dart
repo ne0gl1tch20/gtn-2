@@ -69,10 +69,7 @@ class InstalledGamePackage {
 }
 
 class GamePackageStoreState {
-  const GamePackageStoreState({
-    this.active,
-    this.lastKnownGood,
-  });
+  const GamePackageStoreState({this.active, this.lastKnownGood});
 
   final InstalledGamePackage? active;
   final InstalledGamePackage? lastKnownGood;
@@ -118,7 +115,6 @@ class GamePackageStore {
   /// runtime boot has been reported through markActiveBootSuccessful().
   Future<void> activate(InstalledGamePackage package) async {
     await _root.create(recursive: true);
-    final directory = _packageDirectory(package);
     if (!await _isValidInstalledPackage(package)) {
       throw const FileSystemException(
         'Cannot activate a package without its verified manifest.',
