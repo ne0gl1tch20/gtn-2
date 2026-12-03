@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,7 +50,7 @@ class _MemoryAssetBundle extends CachingAssetBundle {
   Future<ByteData> load(String key) async {
     final content = assets[key];
     if (content == null) {
-      throw FlutterError('Missing test asset: $key');
+      throw StateError('Missing test asset: $key');
     }
     final bytes = Uint8List.fromList(utf8.encode(content));
     return ByteData.sublistView(bytes);
