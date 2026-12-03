@@ -176,10 +176,28 @@ class GamePackageRepository {
     }
     final manifest = GamePackageManifest.fromJson(decoded);
     final loadedFiles = <String, String>{};
+    final binaryFiles = <String, Uint8List>{};
     JuiDocument? entryScreen;
 
     for (final file in manifest.files) {
       final assetPath = '$_assetRoot${file.path}';
+      if (file.kind == GamePackageFileKind.image ||
+          file.kind == GamePackageFileKind.audio ||
+          file.kind == GamePackageFileKind.font) {
+        final data = await assets.load(assetPath);
+        final bytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+        if (bytes.length != file.bytes ||
+            sha256.convert(bytes).toString() != file.sha256) {
+          throw FormatException(
+            'Bundled package file failed integrity check: ${file.path}',
+          );
+        }
+        binaryFiles[file.path] = Uint8List.fromList(bytes);
+        continue;
+      }
       final content = await assets.loadString(assetPath);
       final bytes = utf8.encode(content);
       if (bytes.length != file.bytes ||
@@ -217,9 +235,7 @@ class GamePackageRepository {
         case GamePackageFileKind.image:
         case GamePackageFileKind.audio:
         case GamePackageFileKind.font:
-          throw FormatException(
-            'Binary starter assets must be loaded through the binary asset API: ${file.path}',
-          );
+          break;
       }
       loadedFiles[file.path] = content;
     }
@@ -230,7 +246,7 @@ class GamePackageRepository {
     return LoadedGamePackage(
       manifest: manifest,
       files: Map.unmodifiable(loadedFiles),
-      binaryFiles: const {},
+      binaryFiles: Map.unmodifiable(binaryFiles),
       entryScreen: entryScreen,
     );
   }
