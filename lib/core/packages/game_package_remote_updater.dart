@@ -163,8 +163,8 @@ class GamePackageRemoteUpdater {
       await File('${staging.path}${Platform.pathSeparator}signed_manifest.json')
           .writeAsBytes(envelopeBytes, flush: true);
       final baseUri = manifestUri.host == 'github.com'
-        ? manifestUri.resolve('../${manifest.releaseTag}/')
-        : manifestUri.resolve('./');
+          ? manifestUri.resolve('../${manifest.releaseTag}/')
+          : manifestUri.resolve('./');
       for (final file in manifest.files) {
         if (isCancelled?.call() ?? false) {
           throw const _DownloadCancelled();
