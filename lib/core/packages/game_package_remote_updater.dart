@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -36,7 +38,6 @@ class GamePackageUpdateResult {
 /// Configure both values at build time. An absent key or URL fails closed and
 /// leaves the bundled starter package untouched.
 class GamePackageRemoteUpdater {
-  // ignore: prefer_initializing_formals
   GamePackageRemoteUpdater({
     HttpClient? httpClient,
     Future<Directory> Function()? supportDirectory,
