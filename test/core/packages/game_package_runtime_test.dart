@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:gtn_2/core/packages/game_package_repository.dart';
 import 'package:gtn_2/core/packages/game_package_runtime.dart';
 import 'package:gtn_2/core/packages/jui_screen_renderer.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
