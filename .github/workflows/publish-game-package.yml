@@ -69,14 +69,17 @@ jobs:
             --revision "${{ inputs.revision }}"
 
       - name: Verify signed manifest before publishing
+        env:
+          SIGNING_DIR: ${{ runner.temp }}/gtn2-signing
         run: |
           python - <<'PY'
           import base64
           import json
+          import os
           from pathlib import Path
           package = Path("published-package")
           envelope = json.loads((package / "signed_manifest.json").read_text())
-          (Path("$RUNNER_TEMP") / "gtn2-signing" / "payload.json").write_bytes(
+          (Path(os.environ["SIGNING_DIR"]) / "payload.json").write_bytes(
               base64.b64decode(envelope["payloadBase64"], validate=True)
           )
           (Path("$RUNNER_TEMP") / "gtn2-signing" / "signature.bin").write_bytes(
