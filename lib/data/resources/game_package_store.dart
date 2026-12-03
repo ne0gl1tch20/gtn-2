@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
 /// Metadata for an immutable, already verified package directory.
 class InstalledGamePackage {
   const InstalledGamePackage({
@@ -106,7 +108,7 @@ class GamePackageStore {
     final active = state.active;
     if (active == null) return null;
     final directory = _packageDirectory(active);
-    if (!await directory.exists()) return null;
+    if (!await _isValidInstalledPackage(active)) return null;
     return directory;
   }
 
@@ -117,15 +119,7 @@ class GamePackageStore {
   Future<void> activate(InstalledGamePackage package) async {
     await _root.create(recursive: true);
     final directory = _packageDirectory(package);
-    if (!await directory.exists()) {
-      throw const FileSystemException(
-        'Cannot activate a package directory that does not exist.',
-      );
-    }
-    final manifest = File(
-      [directory.path, 'manifest.json'].join(Platform.pathSeparator),
-    );
-    if (!await manifest.exists()) {
+    if (!await _isValidInstalledPackage(package)) {
       throw const FileSystemException(
         'Cannot activate a package without its verified manifest.',
       );
@@ -155,11 +149,7 @@ class GamePackageStore {
   Future<bool> rollbackToLastKnownGood() async {
     final knownGood = await _readMetadata(_lastKnownGoodFile);
     if (knownGood == null) return false;
-    final directory = _packageDirectory(knownGood);
-    final manifest = File(
-      [directory.path, 'manifest.json'].join(Platform.pathSeparator),
-    );
-    if (!await directory.exists() || !await manifest.exists()) return false;
+    if (!await _isValidInstalledPackage(knownGood)) return false;
     await _writeMetadata(_activeFile, knownGood);
     return true;
   }
@@ -171,6 +161,16 @@ class GamePackageStore {
       package.directoryName,
     ].join(Platform.pathSeparator),
   );
+
+  Future<bool> _isValidInstalledPackage(InstalledGamePackage package) async {
+    final directory = _packageDirectory(package);
+    final manifest = File(
+      [directory.path, 'manifest.json'].join(Platform.pathSeparator),
+    );
+    if (!await directory.exists() || !await manifest.exists()) return false;
+    final digest = await sha256.bind(manifest.openRead()).first;
+    return digest.toString() == package.manifestSha256;
+  }
 
   Future<InstalledGamePackage?> _readMetadata(File file) async {
     for (final candidate in [
@@ -184,7 +184,13 @@ class GamePackageStore {
         if (decoded is Map<String, dynamic> && decoded['schemaVersion'] == 1) {
           final package = InstalledGamePackage.fromJson(decoded['package']);
           if (candidate.path != file.path) {
-            await _writeMetadata(file, package);
+            final recovery = File(file.path + '.recover');
+            await recovery.writeAsString(
+              await candidate.readAsString(),
+              flush: true,
+            );
+            if (await file.exists()) await file.delete();
+            await recovery.rename(file.path);
           }
           return package;
         }
