@@ -8,18 +8,11 @@ Map<String, Object> manifest({
   List<Map<String, Object>>? files,
   int? totalSizeBytes,
 }) {
-  final entries = files ??
+  final entries =
+      files ??
       [
-        {
-          'path': 'ui/home.jui',
-          'sizeBytes': 12,
-          'sha256': 'a' * 64,
-        },
-        {
-          'path': 'locales/en_us.json',
-          'sizeBytes': 8,
-          'sha256': 'b' * 64,
-        },
+        {'path': 'ui/home.jui', 'sizeBytes': 12, 'sha256': 'a' * 64},
+        {'path': 'locales/en_us.json', 'sizeBytes': 8, 'sha256': 'b' * 64},
       ];
 
   return {
@@ -31,11 +24,9 @@ Map<String, Object> manifest({
     'juiApiVersion': 1,
     'luaApiVersion': 1,
     'entryScreen': entryScreen,
-    'totalSizeBytes': totalSizeBytes ??
-        entries.fold<int>(
-          0,
-          (sum, item) => sum + (item['sizeBytes']! as int),
-        ),
+    'totalSizeBytes':
+        totalSizeBytes ??
+        entries.fold<int>(0, (sum, item) => sum + (item['sizeBytes']! as int)),
     'files': entries,
   };
 }
@@ -60,19 +51,13 @@ void main() {
     test('parses exact manifest bytes', () {
       final bytes = utf8.encode(jsonEncode(manifest()));
 
-      expect(
-        GamePackageManifest.fromBytes(bytes).entryScreen,
-        'ui/home.jui',
-      );
+      expect(GamePackageManifest.fromBytes(bytes).entryScreen, 'ui/home.jui');
     });
 
     test('rejects an unsupported schema', () {
       final value = manifest()..['schemaVersion'] = 2;
 
-      expect(
-        () => GamePackageManifest.fromJson(value),
-        throwsFormatException,
-      );
+      expect(() => GamePackageManifest.fromJson(value), throwsFormatException);
     });
 
     test('rejects path traversal and absolute paths', () {
@@ -85,11 +70,7 @@ void main() {
       ]) {
         final value = manifest(
           files: [
-            {
-              'path': unsafePath,
-              'sizeBytes': 12,
-              'sha256': 'a' * 64,
-            },
+            {'path': unsafePath, 'sizeBytes': 12, 'sha256': 'a' * 64},
           ],
           totalSizeBytes: 12,
         );
@@ -119,15 +100,12 @@ void main() {
 
     test('rejects mismatched totals and missing entry screens', () {
       expect(
-        () => GamePackageManifest.fromJson(
-          manifest(totalSizeBytes: 21),
-        ),
+        () => GamePackageManifest.fromJson(manifest(totalSizeBytes: 21)),
         throwsFormatException,
       );
       expect(
-        () => GamePackageManifest.fromJson(
-          manifest(entryScreen: 'ui/start.jui'),
-        ),
+        () =>
+            GamePackageManifest.fromJson(manifest(entryScreen: 'ui/start.jui')),
         throwsFormatException,
       );
     });
