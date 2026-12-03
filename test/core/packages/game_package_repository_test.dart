@@ -113,10 +113,7 @@ void main() {
 
       final manifest = GamePackageManifest.fromJson(json);
 
-      expect(
-        manifest.files.first.assetName,
-        'gtn2-1-1-screens--game_play.jui',
-      );
+      expect(manifest.files.first.assetName, 'gtn2-1-1-screens--game_play.jui');
     });
 
     test('rejects nested or unsafe GitHub Release asset names', () {
