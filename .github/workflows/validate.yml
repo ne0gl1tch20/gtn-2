@@ -77,10 +77,6 @@ jobs:
         run: flutter pub get
       - name: Restore analysis configuration
         run: git restore -- analysis_options.yaml
-      - name: Diagnostic formatter diff for GitHub release integration
-        run: |
-          dart format lib/core/packages/game_package_remote_updater.dart test/core/packages/game_package_repository_test.dart
-          git diff -- lib/core/packages/game_package_remote_updater.dart test/core/packages/game_package_repository_test.dart
       - name: Verify Dart formatting
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
