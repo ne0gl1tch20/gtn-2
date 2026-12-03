@@ -76,3 +76,72 @@ class FirstLaunchWelcomePage extends StatelessWidget {
     );
   }
 }
+
+
+class ResourceDownloadConfirmationPage extends StatelessWidget {
+  const ResourceDownloadConfirmationPage({super.key, required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.cloud_download_rounded, size: 58),
+                  const SizedBox(height: 24),
+                  Text('DOWNLOAD GAME RESOURCES', style: theme.textTheme.labelLarge?.copyWith(
+                    letterSpacing: 1.8, fontWeight: FontWeight.w900,
+                  )),
+                  const SizedBox(height: 10),
+                  Text('Ready to prepare GTN2?', style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  )),
+                  const SizedBox(height: 12),
+                  Text(
+                    'The signed online game-package downloader is not connected yet. This build uses its bundled starter resources, so you can continue offline without waiting for a network download.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant, height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.offline_bolt_rounded),
+                        SizedBox(width: 12),
+                        Expanded(child: Text('Bundled starter package · available offline')),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  FilledButton(
+                    onPressed: onContinue,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Text('CONTINUE WITH STARTER RESOURCES'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
