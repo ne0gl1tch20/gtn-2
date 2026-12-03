@@ -22,8 +22,8 @@ import 'core/legacy/legacy_systems_engine.dart';
 import 'core/liveops/live_ops_repository.dart';
 import 'core/numbers/big_number.dart';
 import 'core/packages/game_package_remote_updater.dart';
-import 'core/packages/game_package_runtime.dart';
 import 'core/packages/game_package_repository.dart';
+import 'core/packages/game_package_runtime.dart';
 import 'core/packages/jui_screen_renderer.dart';
 import 'core/progression/progression_calculator.dart';
 import 'core/progression/progression_engine.dart';
@@ -181,8 +181,6 @@ class _GameHomePageState extends State<GameHomePage>
   // ignore: unused_field
   String? _randomEventMessage;
   Timer? _playtimeTimer;
-  BigNumber _lastIncomeMeasurement = BigNumber.fromInt(0);
-  BigNumber _incomePerSecond = BigNumber.fromInt(0);
   bool _autoClickerTickRunning = false;
   bool _resumeCatchUpPending = false;
   ProgressionState _progression = ProgressionState.initial;
@@ -238,15 +236,8 @@ class _GameHomePageState extends State<GameHomePage>
 
   void _startPlaytimeTimer() {
     if (!mounted || _isLoading || _playtimeTimer?.isActive == true) return;
-    _lastIncomeMeasurement = _progression.money;
-    _incomePerSecond = BigNumber.fromInt(0);
     _playtimeTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _isLoading) return;
-      final currentMoney = _progression.money;
-      final income = _progression.legacySystems.autoClickerActive
-          ? currentMoney - _lastIncomeMeasurement
-          : BigNumber.fromInt(0);
-      _lastIncomeMeasurement = currentMoney;
       final next = _progression.copyWith(
         playtimeSeconds: _progression.playtimeSeconds + 1,
       );
@@ -255,7 +246,6 @@ class _GameHomePageState extends State<GameHomePage>
           evaluated.achievements.length > _progression.achievements.length;
       setState(() {
         _progression = evaluated;
-        _incomePerSecond = income;
       });
       if (unlocked || evaluated.playtimeSeconds % 30 == 0) {
         unawaited(_persist());
@@ -1044,16 +1034,17 @@ class _GameHomePageState extends State<GameHomePage>
         } catch (error) {
           debugPrint('GTN2 cached package could not be loaded: $error');
         }
-        package ??= await const GamePackageRepository().loadBundledStarter();
-        await const GamePackageRuntime().validateEntryScript(package);
+        final loadedPackage =
+            package ?? await const GamePackageRepository().loadBundledStarter();
+        await const GamePackageRuntime().validateEntryScript(loadedPackage);
         if (!mounted) return;
         setState(() {
-          _loadedGamePackage = package;
+          _loadedGamePackage = loadedPackage;
           _isPackageLoading = false;
           _packageError = null;
-          _message = package.isBundledStarter
-              ? 'Offline starter package v${package.manifest.packageVersion} ready.'
-              : 'Game package v${package.manifest.packageVersion} ready.';
+          _message = loadedPackage.isBundledStarter
+              ? 'Offline starter package v${loadedPackage.manifest.packageVersion} ready.'
+              : 'Game package v${loadedPackage.manifest.packageVersion} ready.';
         });
         unawaited(_refreshGamePackageInBackground(updater));
         return;
@@ -1087,22 +1078,23 @@ class _GameHomePageState extends State<GameHomePage>
       } catch (error) {
         remoteFailure ??= error;
       }
-      package ??= await const GamePackageRepository().loadBundledStarter();
-      await const GamePackageRuntime().validateEntryScript(package);
+      final loadedPackage =
+          package ?? await const GamePackageRepository().loadBundledStarter();
+      await const GamePackageRuntime().validateEntryScript(loadedPackage);
 
       final profile = await _playerProfileStore.save(
         _playerProfile.copyWith(resourcesConfirmed: true),
       );
       if (!mounted) return;
       setState(() {
-        _loadedGamePackage = package;
+        _loadedGamePackage = loadedPackage;
         _playerProfile = profile;
         _isPackageLoading = false;
         _packageError = null;
-        _message = package!.isBundledStarter
-            ? 'Offline starter package v${package.manifest.packageVersion} verified.'
-            : 'Game package v${package.manifest.packageVersion} downloaded and verified.';
-        if (remoteFailure != null && package.isBundledStarter) {
+        _message = loadedPackage.isBundledStarter
+            ? 'Offline starter package v${loadedPackage.manifest.packageVersion} verified.'
+            : 'Game package v${loadedPackage.manifest.packageVersion} downloaded and verified.';
+        if (remoteFailure != null && loadedPackage.isBundledStarter) {
           _message = 'Online download unavailable. Using the verified offline starter.';
         }
       });
