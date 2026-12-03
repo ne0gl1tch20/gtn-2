@@ -8,10 +8,14 @@ void main() {
   late GamePackageStore store;
 
   setUp(() async {
-    temporaryRoot = await Directory.systemTemp.createTemp('gtn2-package-store-');
-    store = GamePackageStore(root: Directory(
-      [temporaryRoot.path, 'packages'].join(Platform.pathSeparator),
-    ));
+    temporaryRoot = await Directory.systemTemp.createTemp(
+      'gtn2-package-store-',
+    );
+    store = GamePackageStore(
+      root: Directory(
+        [temporaryRoot.path, 'packages'].join(Platform.pathSeparator),
+      ),
+    );
   });
 
   tearDown(() async {
@@ -38,7 +42,8 @@ void main() {
     return InstalledGamePackage(
       version: version,
       directoryName: directoryName,
-      manifestSha256: '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a',
+      manifestSha256:
+          '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a',
       installedAtMillis: 1000,
       bootSuccessful: false,
     );
@@ -54,7 +59,9 @@ void main() {
     expect(await store.resolveActiveDirectory(), isNull);
   });
 
-  test('activates a staged package and marks it known-good after boot', () async {
+  test(
+    'activates a staged package and marks it known-good after boot',
+    () async {
     final first = await installFixture('2.0.0', '2.0.0');
 
     await store.activate(first);
@@ -74,7 +81,9 @@ void main() {
     expect(await activeDirectory!.exists(), isTrue);
   });
 
-  test('preserves and restores last-known-good after a failed new boot', () async {
+  test(
+    'preserves and restores last-known-good after a failed new boot',
+    () async {
     final first = await installFixture('2.0.0', '2.0.0');
     final second = await installFixture('2.1.0', '2.1.0');
 
