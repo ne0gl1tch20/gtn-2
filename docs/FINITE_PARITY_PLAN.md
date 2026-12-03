@@ -72,10 +72,11 @@ The game package is independently versioned from the app. Its manifest records p
 - [x] Package tests cover compatible manifests, runtime mismatch, duplicate paths, traversal rejection, JUI parsing and SHA-256 tamper detection.
 - [x] Bundled starter package manifest, bounded path/size/schema validation, SHA-256 file verification and JUI entry-screen parsing are implemented.
 - [x] First-launch confirmation now verifies the bundled package before completing profile setup; returning profiles reload and verify the local starter package.
-- [ ] Remote HTTPS manifest fetch, signed-envelope verification, streaming download, staging, atomic activation, rollback and real transfer progress/retry/cancel are not implemented.
+- [x] Remote package updater foundation added: HTTPS-only same-origin manifest/file requests, RSA-SHA256 signed-envelope verification using a build-configured DER public key, manifest/runtime/size/path validation, streamed file transfer with progress and cancellation callbacks, per-file SHA-256 checks, staged JUI/JSON validation, immutable activation records, anti-rollback high-water records and fallback to the latest verified prior package. Covered by fail-closed configuration/HTTPS tests; full network integration tests remain open.
 - [ ] Language/accessibility/audio setup screens are not implemented yet.
+- [ ] The remote updater is not yet wired into the first-launch resource screen or returning-profile startup. Build-time package URL/public key configuration and player-visible transfer progress/retry controls remain to be connected.
 - [ ] The new UI still calls the existing legacy-heavy gameplay orchestration. Retired systems have not yet been removed from calculations/save migration.
-- [ ] Flutter format/analyze/test and Android/Windows builds must pass before this slice is considered verified. The previous CI run stopped at Dart formatting; a fresh validation is required for this package-bootstrap slice.
+- [x] Bundled-package slice CI passed in run 47075346512: format/analyze, Flutter tests, Android debug APK and Windows desktop debug build. Windows release installer was skipped by workflow configuration. The new remote-updater foundation was added after that run and still requires fresh CI validation.
 
 ## Current baseline and known reuse
 
