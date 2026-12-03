@@ -54,7 +54,11 @@ class GamePackageFile {
         bytes < 0 ||
         bytes > _maxFileBytes ||
         digest is! String ||
-        !RegExp(r'^[a-f0-9]{64} {
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest) ||
+        (assetName != null &&
+            (assetName is! String ||
+                assetName.length > 180 ||
+                !RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(assetName)))) {
       throw const FormatException('Package file entry is invalid.');
     }
     return GamePackageFile(
