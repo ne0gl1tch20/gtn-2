@@ -69,10 +69,13 @@ The game package is independently versioned from the app. Its manifest records p
 - [x] New incremental play surface replaces the previous dashboard as the default post-setup screen.
 - [x] Compact navigation exposes Play, Upgrades, Prestige, Statistics and Settings.
 - [x] Widget/profile tests added for the new surfaces and resource-confirmation persistence.
-- [ ] Real signed remote package download, progress, retry/cancel, verification and atomic activation are not implemented. The current confirmation explicitly continues with bundled starter resources.
+- [x] Package tests cover compatible manifests, runtime mismatch, duplicate paths, traversal rejection, JUI parsing and SHA-256 tamper detection.
+- [x] Bundled starter package manifest, bounded path/size/schema validation, SHA-256 file verification and JUI entry-screen parsing are implemented.
+- [x] First-launch confirmation now verifies the bundled package before completing profile setup; returning profiles reload and verify the local starter package.
+- [ ] Remote HTTPS manifest fetch, signed-envelope verification, streaming download, staging, atomic activation, rollback and real transfer progress/retry/cancel are not implemented.
 - [ ] Language/accessibility/audio setup screens are not implemented yet.
 - [ ] The new UI still calls the existing legacy-heavy gameplay orchestration. Retired systems have not yet been removed from calculations/save migration.
-- [ ] Flutter format/analyze/test and Android/Windows builds must pass before this slice is considered verified. The first CI run stopped at Dart formatting; analysis and tests were skipped.
+- [ ] Flutter format/analyze/test and Android/Windows builds must pass before this slice is considered verified. The previous CI run stopped at Dart formatting; a fresh validation is required for this package-bootstrap slice.
 
 ## Current baseline and known reuse
 
