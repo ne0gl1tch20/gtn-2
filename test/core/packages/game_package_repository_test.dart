@@ -97,6 +97,22 @@ void main() {
       );
     });
 
+    test('accepts a matching immutable GitHub release tag', () {
+      final json = jsonDecode(_manifest) as Map<String, dynamic>;
+      json['releaseTag'] = 'game-v1-r1';
+
+      final manifest = GamePackageManifest.fromJson(json);
+
+      expect(manifest.releaseTag, 'game-v1-r1');
+    });
+
+    test('rejects a GitHub release tag that does not match package version', () {
+      final json = jsonDecode(_manifest) as Map<String, dynamic>;
+      json['releaseTag'] = 'game-v2-r1';
+
+      expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
+    });
+
     test('rejects duplicate package paths', () {
       final json = jsonDecode(_manifest) as Map<String, dynamic>;
       final files = json['files'] as List<dynamic>;
