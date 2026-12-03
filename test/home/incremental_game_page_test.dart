@@ -9,52 +9,56 @@ void main() {
   testWidgets(
     'first launch welcome introduces the new GTN2 identity',
     (tester) async {
-    await tester.view.setPhysicalSize(const Size(390, 844));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.view.setPhysicalSize(const Size(390, 844));
+      await tester.view.setDevicePixelRatio(1);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(MaterialApp(
-      home: FirstLaunchWelcomePage(onContinue: () {}),
-    ));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FirstLaunchWelcomePage(onContinue: () {}),
+        ),
+      );
 
-    expect(find.text('WELCOME TO'), findsOneWidget);
-    expect(find.text('GTN2'), findsOneWidget);
-    expect(find.text('GET STARTED'), findsOneWidget);
+      expect(find.text('WELCOME TO'), findsOneWidget);
+      expect(find.text('GTN2'), findsOneWidget);
+      expect(find.text('GET STARTED'), findsOneWidget);
     },
   );
 
   testWidgets(
     'incremental play surface exposes the core number loop',
     (tester) async {
-    await tester.view.setPhysicalSize(const Size(390, 844));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = TextEditingController();
+      await tester.view.setPhysicalSize(const Size(390, 844));
+      await tester.view.setDevicePixelRatio(1);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = TextEditingController();
 
-    await tester.pumpWidget(MaterialApp(
-      home: IncrementalGamePage(
-        game: GameState(secret: 42, attempts: 0, isComplete: false),
-        progression: ProgressionState.initial,
-        controller: controller,
-        onGuess: () {},
-        onNewGame: () {},
-        onUpgradeShop: () {},
-        onPrestige: () {},
-        onSettings: () {},
-        loading: false,
-        message: 'Make your move.',
-        playerName: 'Player',
-      ),
-    ));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: IncrementalGamePage(
+            game: GameState(secret: 42, attempts: 0, isComplete: false),
+            progression: ProgressionState.initial,
+            controller: controller,
+            onGuess: () {},
+            onNewGame: () {},
+            onUpgradeShop: () {},
+            onPrestige: () {},
+            onSettings: () {},
+            loading: false,
+            message: 'Make your move.',
+            playerName: 'Player',
+          ),
+        ),
+      );
 
-    expect(find.text('FIND THE NUMBER'), findsOneWidget);
-    expect(find.text('1 — 100'), findsOneWidget);
-    expect(find.text('MAKE A GUESS'), findsOneWidget);
-    expect(find.text('YOUR MONEY'), findsOneWidget);
-    expect(find.text('Upgrades'), findsOneWidget);
-    expect(find.text('Prestige'), findsOneWidget);
+      expect(find.text('FIND THE NUMBER'), findsOneWidget);
+      expect(find.text('1 — 100'), findsOneWidget);
+      expect(find.text('MAKE A GUESS'), findsOneWidget);
+      expect(find.text('YOUR MONEY'), findsOneWidget);
+      expect(find.text('Upgrades'), findsOneWidget);
+      expect(find.text('Prestige'), findsOneWidget);
     },
   );
 }
