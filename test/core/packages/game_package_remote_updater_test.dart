@@ -24,19 +24,22 @@ void main() {
       await expectLater(updater.refresh(), throwsFormatException);
     });
 
-    test('does not load a remote package without a pinned public key', () async {
-      final updater = GamePackageRemoteUpdater(
-        manifestUrl: '',
-        publicKeyBase64: '',
-      );
+    test(
+      'does not load a remote package without a pinned public key',
+      () async {
+        final updater = GamePackageRemoteUpdater(
+          manifestUrl: '',
+          publicKeyBase64: '',
+        );
 
-      expect(await updater.loadActivePackage(), isNull);
-    });
+        expect(await updater.loadActivePackage(), isNull);
+      },
+    );
 
     test('rejects manifest URLs containing embedded credentials', () async {
       final updater = GamePackageRemoteUpdater(
         manifestUrl:
-            'https://user:password@packages.example.test/manifest.json',
+            '***packages.example.test/manifest.json',
         publicKeyBase64: 'not-used',
       );
 
