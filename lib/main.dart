@@ -29,6 +29,8 @@ import 'data/saves/save_data.dart';
 import 'data/saves/save_storage.dart';
 import 'dev/developer_settings_page.dart';
 import 'home/game_dashboard_page.dart';
+import 'home/first_launch_welcome_page.dart';
+import 'home/incremental_game_page.dart';
 import 'i18n/app_localizations.dart';
 import 'legacy/legacy_pages.dart';
 import 'legacy/legacy_systems_page.dart';
@@ -193,6 +195,7 @@ class _GameHomePageState extends State<GameHomePage>
   int _gamesWon = 0;
   bool _isLoading = true;
   bool _isPlayerProfileLoaded = false;
+  bool _welcomeAccepted = false;
   GameSettings? _menuStudioPreviewSettings;
   String _message = 'Make your move.';
 
@@ -1819,6 +1822,11 @@ class _GameHomePageState extends State<GameHomePage>
     if (!_isPlayerProfileLoaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (!_playerProfile.setupComplete && !_welcomeAccepted) {
+      return FirstLaunchWelcomePage(
+        onContinue: () => setState(() => _welcomeAccepted = true),
+      );
+    }
     if (!_playerProfile.setupComplete) {
       return PlayerProfilePage(
         firstLaunch: true,
@@ -1832,41 +1840,19 @@ class _GameHomePageState extends State<GameHomePage>
         },
       );
     }
-    return GameDashboardPage(
+    return IncrementalGamePage(
       game: _game,
       progression: _progression,
-      incomePerSecond: _incomePerSecond,
-      settings: _menuStudioPreviewSettings ?? _settings,
-      settingsListenable: GtnApp.settingsNotifier,
-      activeSlot: _activeSlot,
-      loading: _isLoading,
-      message: _message,
-      randomEventMessage: _randomEventMessage,
       controller: _controller,
       onGuess: _submitGuess,
       onNewGame: _newGame,
       onUpgradeShop: _openUpgradeShop,
       onPrestige: _openProgressionHub,
-      onUltra: () => _openProgressionHub(ultra: true),
-      onArcade: _openArcade,
-      onNebulaShop: _openNebulaShop,
-      onWorldMap: _openWorldMap,
-      onSaveSlots: _openSaveSlots,
       onSettings: _openSettings,
-      onDeveloperSettings: _openDeveloperSettings,
-      onLegacyPages: _openLegacyPages,
-      onLiveOps: _openLiveOps,
-      onMusic: _openMusic,
-      onLuckyStake: _openLuckyStake,
-      onSystems: _openSystems,
-      showDeveloperSettings: kDebugMode,
-      shellNavigatorKey: _shellNavigatorKey,
-      selectedIndex: _selectedPrimaryIndex,
-      onPrimarySelected: _onPrimarySelected,
-      onSystemsView: _openLegacySystems,
-      onLegacySection: _openLegacySection,
-      playerProfile: _playerProfile,
-      onPlayerProfile: _openPlayerProfile,
+      loading: _isLoading,
+      message: _message,
+      playerName: _playerProfile.username.isEmpty ? 'Player' : _playerProfile.username,
+      incomePerSecond: _incomePerSecond,
     );
   }
 }
