@@ -94,6 +94,36 @@ void main() {
 
       expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
     });
+    test('preserves safe flattened GitHub Release asset names', () {
+      final json = jsonDecode(_manifest) as Map<String, dynamic>;
+      final files = json['files'] as List<dynamic>;
+      (files.first as Map<String, dynamic>)['assetName'] =
+          'gtn2-1-1-screens--game_play.jui';
+
+      final manifest = GamePackageManifest.fromJson(json);
+
+      expect(
+        manifest.files.first.assetName,
+        'gtn2-1-1-screens--game_play.jui',
+      );
+    });
+
+    test('rejects nested or unsafe GitHub Release asset names', () {
+      final json = jsonDecode(_manifest) as Map<String, dynamic>;
+      final files = json['files'] as List<dynamic>;
+      (files.first as Map<String, dynamic>)['assetName'] = '../outside.jui';
+
+      expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
+    });
+
+    test('rejects duplicate GitHub Release asset names', () {
+      final json = jsonDecode(_manifest) as Map<String, dynamic>;
+      final files = json['files'] as List<dynamic>;
+      (files[0] as Map<String, dynamic>)['assetName'] = 'same-asset.jui';
+      (files[1] as Map<String, dynamic>)['assetName'] = 'same-asset.jui';
+
+      expect(() => GamePackageManifest.fromJson(json), throwsFormatException);
+    });
   });
 
   test(
