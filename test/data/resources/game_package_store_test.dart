@@ -29,16 +29,11 @@ void main() {
     String version,
   ) async {
     final directory = Directory(
-      [
-        storeRootPath(),
-        'versions',
-        directoryName,
-      ].join(Platform.pathSeparator),
+      [storeRootPath(), 'versions', directoryName].join(Platform.pathSeparator),
     );
     await directory.create(recursive: true);
-    await File(
-      [directory.path, 'manifest.json'].join(Platform.pathSeparator),
-    ).writeAsString('{}');
+    await File([directory.path, 'manifest.json'].join(Platform.pathSeparator))
+        .writeAsString('{}');
     return InstalledGamePackage(
       version: version,
       directoryName: directoryName,
@@ -49,10 +44,8 @@ void main() {
     );
   }
 
-  String storeRootPath() => [
-    temporaryRoot.path,
-    'packages',
-  ].join(Platform.pathSeparator);
+  String storeRootPath() =>
+      [temporaryRoot.path, 'packages'].join(Platform.pathSeparator);
 
   test('starts with no active package and resolves offline to null', () async {
     expect((await store.load()).active, isNull);
