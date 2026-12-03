@@ -226,6 +226,33 @@ class GamePackageRemoteUpdater {
     }
   }
 
+  Future<LoadedGamePackage?> loadActivePackage() async {
+    if (_publicKeyBase64.isEmpty) return null;
+    final support = await _supportDirectory();
+    final root = Directory(
+      '${support.path}${Platform.pathSeparator}gtn2-packages',
+    );
+    if (!await root.exists()) return null;
+    final active = await _readActivePackage(root);
+    if (active == null) return null;
+    final directory = Directory(active.$3);
+    final manifestFile = File(
+      '${directory.path}${Platform.pathSeparator}signed_manifest.json',
+    );
+    final envelope = _decodeEnvelope(await manifestFile.readAsBytes());
+    final payload = base64.decode(envelope.payloadBase64);
+    await _verifySignature(payload, envelope.signatureBase64);
+    final decoded = jsonDecode(utf8.decode(payload));
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Installed package manifest is invalid.');
+    }
+    final manifest = GamePackageManifest.fromJson(decoded);
+    return const GamePackageRepository().loadInstalledPackage(
+      directory: directory,
+      manifest: manifest,
+    );
+  }
+
   Future<(int, int, String)?> _readActivePackage(Directory root) async {
     final files = await root
         .list()
