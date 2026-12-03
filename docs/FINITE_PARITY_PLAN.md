@@ -68,7 +68,7 @@ The game package is independently versioned from the app. Its manifest records p
 - [x] GTN2 welcome screen and local profile creation are wired into first launch.
 - [x] Resource confirmation is persisted in player-profile schema v3; schema v1/v2 profiles still load.
 - [x] Bundled recovery package manifest, path/size/schema validation, exact byte checks and SHA-256 verification are implemented.
-- [x] Remote package updater verifies signed RSA-SHA256 envelopes, enforces HTTPS/same-origin delivery, stages downloads, reports byte progress, supports cancellation, validates JUI/JSON/Lua files and records anti-rollback metadata.
+- [x] Remote package updater verifies signed RSA-SHA256 envelopes, enforces HTTPS and allowlisted GitHub Release asset redirects, stages signed assets, reports byte progress, supports cancellation, validates JUI/JSON/Lua files and records anti-rollback metadata.
 - [x] First-run resource setup invokes remote package delivery and exposes progress/cancel controls, then falls back to the verified bundled recovery package when remote delivery is unavailable.
 - [x] Returning startup loads a verified installed package or the bundled recovery package before starting a background update check.
 - [x] JUI v1 screens render through native Flutter widgets; package actions are dispatched through the Dart host allowlist.
