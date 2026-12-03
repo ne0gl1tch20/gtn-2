@@ -39,7 +39,7 @@ The current profile store is still a single local profile. A real multi-profile 
 ## Implemented runtime foundation
 
 - `GamePackageRepository` validates package identity, manifest schema, runtime compatibility, unique safe paths, file and package size limits, exact byte lengths, SHA-256 digests, JSON schemas, JUI entry screen and Lua syntax.
-- `GamePackageRemoteUpdater` performs HTTPS-only, no-redirect requests; verifies the RSA-SHA256 signed envelope against a build-configured DER public key; downloads same-origin files into staging; reports progress; supports cancellation; verifies file hashes; and records package activation/high-water versions.
+- `GamePackageRemoteUpdater` performs HTTPS-only requests; verifies the RSA-SHA256 signed envelope against a build-configured DER public key; follows only allowlisted GitHub Release asset redirects; downloads signed, named assets into staging; reports progress; supports cancellation; verifies file hashes; and records package activation/high-water versions.
 - Active package loading re-verifies the signed manifest and every declared file. Corrupt activation records are skipped so the previous verified package can be selected.
 - Returning startup loads local content first and performs the network update check afterward.
 - First-run onboarding invokes the updater and exposes progress/cancel controls. A verified bundled package is the offline recovery path.
