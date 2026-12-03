@@ -58,12 +58,15 @@ class _MemoryAssetBundle extends CachingAssetBundle {
 }
 
 void main() {
-  test('validates the checked-in starter package before release publishing', () async {
+  test(
+    'validates the checked-in starter package before release publishing',
+    () async {
     final package = await const GamePackageRepository().loadBundledStarter();
 
     expect(package.entryScreen.id, 'game.play');
-    expect(package.manifest.files, isNotEmpty);
-  });
+      expect(package.manifest.files, isNotEmpty);
+    },
+  );
 
   group('GamePackageManifest', () {
     test('accepts a compatible manifest with exact file totals', () {
