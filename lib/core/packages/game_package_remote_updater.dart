@@ -43,8 +43,7 @@ class GamePackageRemoteUpdater {
     Future<Directory> Function()? supportDirectory,
     String manifestUrl = const String.fromEnvironment(
       'GTN2_GAME_PACKAGE_MANIFEST_URL',
-      defaultValue:
-          'https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json',
+      defaultValue: 'https://github.com/ne0gl1tch20/gtn-2/releases/latest/download/signed_manifest.json',
     ),
     String publicKeyBase64 = const String.fromEnvironment(
       'GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64',
@@ -409,9 +408,7 @@ class GamePackageRemoteUpdater {
     HttpClientResponse response;
     for (var redirectCount = 0; ; redirectCount++) {
       if (!visited.add(requestUri.toString())) {
-        throw const FormatException(
-          'Package download redirect loop rejected.',
-        );
+        throw const FormatException('Package download redirect loop rejected.');
       }
       final request = await _httpClient.getUrl(requestUri);
       request.followRedirects = false;
