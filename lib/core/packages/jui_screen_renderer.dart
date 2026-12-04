@@ -99,11 +99,9 @@ class JuiScreenRenderer extends StatelessWidget {
       case 'stack':
         return Stack(alignment: Alignment.center, children: children);
       case 'scroll':
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: _withGap(children, gap, Axis.vertical),
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _withGap(children, gap, Axis.vertical),
         );
       case 'panel':
       case 'dialog':
@@ -206,13 +204,15 @@ class JuiScreenRenderer extends StatelessWidget {
             return Center(
               child: SizedBox(
                 width: width,
-                child: _render(
-                  context,
-                  JuiNode(
-                    kind: 'column',
-                    attributes: const {},
-                    children: package.entryScreen.children,
-                    span: package.entryScreen.span,
+                child: SingleChildScrollView(
+                  child: _render(
+                    context,
+                    JuiNode(
+                      kind: 'column',
+                      attributes: const {},
+                      children: package.entryScreen.children,
+                      span: package.entryScreen.span,
+                    ),
                   ),
                 ),
               ),
