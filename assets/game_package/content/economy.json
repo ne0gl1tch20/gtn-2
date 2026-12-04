@@ -1,0 +1,1 @@
+{"schemaVersion":1,"currency":{"id":"money","displayName":"Money"},"guessing":{"minimum":1,"maximum":100,"baseReward":10,"streakBonusPerLevel":0.05},"automation":{"enabled":false}}

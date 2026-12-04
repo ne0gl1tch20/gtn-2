@@ -21,6 +21,10 @@ import 'core/legacy/invisible_trait_engine.dart';
 import 'core/legacy/legacy_systems_engine.dart';
 import 'core/liveops/live_ops_repository.dart';
 import 'core/numbers/big_number.dart';
+import 'core/packages/game_package_remote_updater.dart';
+import 'core/packages/game_package_repository.dart';
+import 'core/packages/game_package_runtime.dart';
+import 'core/packages/jui_screen_renderer.dart';
 import 'core/progression/progression_calculator.dart';
 import 'core/progression/progression_engine.dart';
 import 'core/progression/progression_state.dart';
@@ -28,7 +32,7 @@ import 'core/scripting/lua_sandbox.dart';
 import 'data/saves/save_data.dart';
 import 'data/saves/save_storage.dart';
 import 'dev/developer_settings_page.dart';
-import 'home/game_dashboard_page.dart';
+import 'home/first_launch_welcome_page.dart';
 import 'i18n/app_localizations.dart';
 import 'legacy/legacy_pages.dart';
 import 'legacy/legacy_systems_page.dart';
@@ -173,10 +177,10 @@ class _GameHomePageState extends State<GameHomePage>
   Timer? _randomEventTimer;
   Timer? _randomEventBannerTimer;
   bool _randomEventRunning = false;
+  // Legacy event banners are retained until the old event subsystem is removed.
+  // ignore: unused_field
   String? _randomEventMessage;
   Timer? _playtimeTimer;
-  BigNumber _lastIncomeMeasurement = BigNumber.fromInt(0);
-  BigNumber _incomePerSecond = BigNumber.fromInt(0);
   bool _autoClickerTickRunning = false;
   bool _resumeCatchUpPending = false;
   ProgressionState _progression = ProgressionState.initial;
@@ -193,6 +197,17 @@ class _GameHomePageState extends State<GameHomePage>
   int _gamesWon = 0;
   bool _isLoading = true;
   bool _isPlayerProfileLoaded = false;
+  bool _welcomeAccepted = false;
+  LoadedGamePackage? _loadedGamePackage;
+  bool _isPackageLoading = false;
+  String? _packageError;
+  bool _cancelPackageDownload = false;
+  int _packageReceivedBytes = 0;
+  int _packageTotalBytes = 0;
+  String _packageCurrentFile = '';
+  String _packageGuessValue = '';
+  // Menu Studio preview state is retained while its old route is migrated.
+  // ignore: unused_field
   GameSettings? _menuStudioPreviewSettings;
   String _message = 'Make your move.';
 
@@ -221,15 +236,8 @@ class _GameHomePageState extends State<GameHomePage>
 
   void _startPlaytimeTimer() {
     if (!mounted || _isLoading || _playtimeTimer?.isActive == true) return;
-    _lastIncomeMeasurement = _progression.money;
-    _incomePerSecond = BigNumber.fromInt(0);
     _playtimeTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _isLoading) return;
-      final currentMoney = _progression.money;
-      final income = _progression.legacySystems.autoClickerActive
-          ? currentMoney - _lastIncomeMeasurement
-          : BigNumber.fromInt(0);
-      _lastIncomeMeasurement = currentMoney;
       final next = _progression.copyWith(
         playtimeSeconds: _progression.playtimeSeconds + 1,
       );
@@ -238,7 +246,6 @@ class _GameHomePageState extends State<GameHomePage>
           evaluated.achievements.length > _progression.achievements.length;
       setState(() {
         _progression = evaluated;
-        _incomePerSecond = income;
       });
       if (unlocked || evaluated.playtimeSeconds % 30 == 0) {
         unawaited(_persist());
@@ -659,6 +666,8 @@ class _GameHomePageState extends State<GameHomePage>
     await _persist();
   }
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openArcade() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -876,6 +885,8 @@ class _GameHomePageState extends State<GameHomePage>
     return _progression;
   }
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openWorldMap() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -987,10 +998,135 @@ class _GameHomePageState extends State<GameHomePage>
           _playerProfile = profile;
           _isPlayerProfileLoaded = true;
         });
+        if (profile.resourcesConfirmed) {
+          unawaited(_loadGamePackage(confirmProfile: false));
+        }
       }
     } on Exception {
       // A missing or unreadable profile never blocks loading the game.
       if (mounted) setState(() => _isPlayerProfileLoaded = true);
+    }
+  }
+
+  void _cancelGamePackageDownload() {
+    _cancelPackageDownload = true;
+  }
+
+  Future<void> _loadGamePackage({required bool confirmProfile}) async {
+    if (_isPackageLoading) return;
+    _cancelPackageDownload = false;
+    setState(() {
+      _isPackageLoading = true;
+      _packageError = null;
+      _packageReceivedBytes = 0;
+      _packageTotalBytes = 0;
+      _packageCurrentFile = '';
+    });
+
+    final updater = GamePackageRemoteUpdater();
+    try {
+      if (!confirmProfile) {
+        // Returning players enter from their last verified local package.
+        // Network checks happen after the game is already available.
+        LoadedGamePackage? package;
+        try {
+          package = await updater.loadActivePackage();
+        } catch (error) {
+          debugPrint('GTN2 cached package could not be loaded: $error');
+        }
+        final loadedPackage =
+            package ?? await const GamePackageRepository().loadBundledStarter();
+        await const GamePackageRuntime().validateEntryScript(loadedPackage);
+        if (!mounted) return;
+        setState(() {
+          _loadedGamePackage = loadedPackage;
+          _isPackageLoading = false;
+          _packageError = null;
+          _message = loadedPackage.isBundledStarter
+              ? 'Offline starter package v${loadedPackage.manifest.packageVersion} ready.'
+              : 'Game package v${loadedPackage.manifest.packageVersion} ready.';
+        });
+        unawaited(_refreshGamePackageInBackground(updater));
+        return;
+      }
+
+      Object? remoteFailure;
+      LoadedGamePackage? package;
+      try {
+        await updater.refresh(
+          onProgress: (received, total, file) {
+            if (!mounted || _cancelPackageDownload) return;
+            setState(() {
+              _packageReceivedBytes = received;
+              _packageTotalBytes = total;
+              _packageCurrentFile = file;
+            });
+          },
+          isCancelled: () => _cancelPackageDownload,
+        );
+      } catch (error) {
+        remoteFailure = error;
+      }
+
+      if (_cancelPackageDownload) {
+        if (mounted) setState(() => _isPackageLoading = false);
+        return;
+      }
+
+      try {
+        package = await updater.loadActivePackage();
+      } catch (error) {
+        remoteFailure ??= error;
+      }
+      final loadedPackage =
+          package ?? await const GamePackageRepository().loadBundledStarter();
+      await const GamePackageRuntime().validateEntryScript(loadedPackage);
+
+      final profile = await _playerProfileStore.save(
+        _playerProfile.copyWith(resourcesConfirmed: true),
+      );
+      if (!mounted) return;
+      setState(() {
+        _loadedGamePackage = loadedPackage;
+        _playerProfile = profile;
+        _isPackageLoading = false;
+        _packageError = null;
+        _message = loadedPackage.isBundledStarter
+            ? 'Offline starter package v${loadedPackage.manifest.packageVersion} verified.'
+            : 'Game package v${loadedPackage.manifest.packageVersion} downloaded and verified.';
+        if (remoteFailure != null && loadedPackage.isBundledStarter) {
+          _message = 'Online download unavailable. Using the verified offline starter.';
+        }
+      });
+      unawaited(_syncPlayerProfileToSave(profile));
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isPackageLoading = false;
+        _packageError =
+            'GTN2 could not verify its game resources. ${error.toString()}';
+      });
+    }
+  }
+
+  Future<void> _refreshGamePackageInBackground(
+    GamePackageRemoteUpdater updater,
+  ) async {
+    try {
+      final result = await updater.refresh();
+      if (!result.updated || !mounted) return;
+      final package = await updater.loadActivePackage();
+      if (package == null) return;
+      await const GamePackageRuntime().validateEntryScript(package);
+      if (!mounted) return;
+      setState(() {
+        _loadedGamePackage = package;
+        _message =
+            'Game resources updated to package v${package.manifest.packageVersion}.';
+      });
+    } catch (error) {
+      // The active verified package remains usable when a background update fails.
+      debugPrint('GTN2 background package update skipped: $error');
     }
   }
 
@@ -1390,6 +1526,8 @@ class _GameHomePageState extends State<GameHomePage>
     return _progression;
   }
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLiveOps() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1401,6 +1539,8 @@ class _GameHomePageState extends State<GameHomePage>
     );
   }
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLegacyPages() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1420,6 +1560,8 @@ class _GameHomePageState extends State<GameHomePage>
     _scheduleAutoClicker();
   }
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLegacySection(LegacySection section) async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1442,13 +1584,20 @@ class _GameHomePageState extends State<GameHomePage>
     _scheduleAutoClicker();
   }
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openSystems() => _openLegacySystems(LegacySystemsView.all);
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openMusic() => _openLegacySystems(LegacySystemsView.music);
 
+  // Retained until legacy save migration and RPG surface retirement are complete.
+  // ignore: unused_element
   Future<void> _openLuckyStake() =>
       _openLegacySystems(LegacySystemsView.luckyStake);
 
+  // ignore: unused_element
   Future<void> _openUpgradeShop() async {
     await _pushShellRoute<void>(
       MaterialPageRoute<void>(
@@ -1789,16 +1938,21 @@ class _GameHomePageState extends State<GameHomePage>
           break;
       }
     });
-    if (!isBot) _controller.clear();
+    if (!isBot) {
+      _controller.clear();
+      _packageGuessValue = '';
+    }
     await _persist();
   }
 
+  // ignore: unused_element
   Future<void> _newGame() async {
     setState(() {
       _game = _engine.newGame();
       _botTeam.reset(_game.minimum, _game.maximum);
       _message = 'Make your move.';
       _controller.clear();
+      _packageGuessValue = '';
     });
     await _persist();
   }
@@ -1819,6 +1973,11 @@ class _GameHomePageState extends State<GameHomePage>
     if (!_isPlayerProfileLoaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (!_playerProfile.setupComplete && !_welcomeAccepted) {
+      return FirstLaunchWelcomePage(
+        onContinue: () => setState(() => _welcomeAccepted = true),
+      );
+    }
     if (!_playerProfile.setupComplete) {
       return PlayerProfilePage(
         firstLaunch: true,
@@ -1832,41 +1991,60 @@ class _GameHomePageState extends State<GameHomePage>
         },
       );
     }
-    return GameDashboardPage(
-      game: _game,
-      progression: _progression,
-      incomePerSecond: _incomePerSecond,
-      settings: _menuStudioPreviewSettings ?? _settings,
-      settingsListenable: GtnApp.settingsNotifier,
-      activeSlot: _activeSlot,
-      loading: _isLoading,
-      message: _message,
-      randomEventMessage: _randomEventMessage,
-      controller: _controller,
-      onGuess: _submitGuess,
-      onNewGame: _newGame,
-      onUpgradeShop: _openUpgradeShop,
-      onPrestige: _openProgressionHub,
-      onUltra: () => _openProgressionHub(ultra: true),
-      onArcade: _openArcade,
-      onNebulaShop: _openNebulaShop,
-      onWorldMap: _openWorldMap,
-      onSaveSlots: _openSaveSlots,
-      onSettings: _openSettings,
-      onDeveloperSettings: _openDeveloperSettings,
-      onLegacyPages: _openLegacyPages,
-      onLiveOps: _openLiveOps,
-      onMusic: _openMusic,
-      onLuckyStake: _openLuckyStake,
-      onSystems: _openSystems,
-      showDeveloperSettings: kDebugMode,
-      shellNavigatorKey: _shellNavigatorKey,
-      selectedIndex: _selectedPrimaryIndex,
-      onPrimarySelected: _onPrimarySelected,
-      onSystemsView: _openLegacySystems,
-      onLegacySection: _openLegacySection,
-      playerProfile: _playerProfile,
-      onPlayerProfile: _openPlayerProfile,
+    if (!_playerProfile.resourcesConfirmed || _loadedGamePackage == null) {
+      return ResourceDownloadConfirmationPage(
+        loading: _isPackageLoading,
+        error: _packageError,
+        receivedBytes: _packageReceivedBytes,
+        totalBytes: _packageTotalBytes,
+        currentFile: _packageCurrentFile,
+        onCancel: _cancelGamePackageDownload,
+        onContinue: () => _loadGamePackage(
+          confirmProfile: !_playerProfile.resourcesConfirmed,
+        ),
+      );
+    }
+    final rewardPreview = GuessEconomyRules.correctGuessReward(
+      rangeMaximum: _game.maximum,
+      currentStreak: _progression.currentStreak,
+      rewardMultiplierLevel: _progression.upgrades['reward_multiplier'] ?? 0,
+      hasTalentReward: false,
+      isCritical: false,
+      difficultyId: _settings.difficultyId,
+      mutatorMultiplier: _legacySystemsEngine.mutatorRewardMultiplier(
+        _progression.legacySystems,
+      ),
+      traitMultiplier: BigNumber.fromInt(1),
+      permanentMoneyMultiplier: GuessEconomyRules.moneyEarningMultiplier(
+        _progression,
+      ),
+    );
+    return JuiScreenRenderer(
+      package: _loadedGamePackage!,
+      bindings: {
+        'guess.value': _packageGuessValue,
+        'guess.feedback': _message,
+        'wallet.money': '${_progression.money}',
+        'guess.range': '${_game.minimum}–${_game.maximum}',
+        'guess.streak': _progression.currentStreak,
+        'guess.correct': _progression.correctGuesses,
+        'guess.total': _progression.totalGuesses,
+        'guess.reward': '+$rewardPreview Money on a correct guess',
+      },
+      inputControllers: {'guess.value': _controller},
+      onBindingChanged: (binding, value) {
+        if (binding == 'guess.value') {
+          setState(() => _packageGuessValue = value?.toString() ?? '');
+        }
+      },
+      onAction: (action) {
+        if (action == 'game.submitGuess') {
+          _controller.text = _packageGuessValue;
+          unawaited(_submitGuess());
+        } else {
+          debugPrint('Rejected unregistered game-package action: $action');
+        }
+      },
     );
   }
 }

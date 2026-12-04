@@ -1,3 +1,103 @@
+# GTN2 Product Direction and Execution Plan
+
+> Product reset approved 2026-12-03. This section supersedes every earlier product-standard, scope, phase-order and architecture statement below that conflicts with it. Lower sections are retained as historical implementation evidence and source inventory, not as authority to preserve the old RPG-heavy product or require feature parity for retired systems.
+
+## New product standard
+
+GTN2 is an incremental number-guessing game delivered by a lightweight app shell and a versioned game package. It is no longer a 100%-feature-parity port of GTN1. Preserve the recognizable GuessTheNumber identity, proven guessing/economy/save behavior and useful assets, but redesign the actual game around a coherent incremental loop. Material 3 Expressive is the native UI design system.
+
+The fixed product loop is:
+
+**Guess → earn Money → buy upgrades → improve rewards / unlock automation → reach milestones → prestige → repeat with permanent acceleration.**
+
+Every active system must strengthen the guessing loop, incremental economy, automation, milestone progression, prestige, visual feedback, accessibility or player-controlled customization. If it does not, retire it. No system survives solely because it existed in GTN1.
+
+## Retired or transformed systems
+
+- Retire as core gameplay: RPG-style traits/build crafting, relic equipment and set bonuses, talent trees, character-like progression, world boss combat, lore/world quest scaffolding, Home Base as an RPG hub, Lucky Stake gambling, bot teams as player-facing progression, and overlapping currencies/shops whose only purpose is to feed those systems.
+- Keep and simplify: Money, correct-guess rewards, streaks, difficulty/range, upgrades, statistics, achievements, save slots, settings, accessibility, audio, localization and offline earnings.
+- Rebuild as incremental systems: Prestige and Ultra become transparent reset layers with permanent multipliers and clear forecasts; automation becomes a small set of unlockable number-guessing helpers/auto-guesses with visible production rates; milestones replace quest chores; worlds become optional visual environments/unlocks rather than combat maps.
+- Optional content: Short arcade modes may remain only when they use the same core economy and are genuinely additive. No required daily chores, energy timers, loot equipment, random paid mechanics or artificial menu sprawl.
+- Migration: Existing saves must be backed up and migrated deliberately. Retired fields are preserved in a legacy archive during migration where practical; they must not silently grant new-game power. Never wipe player saves as part of the redesign.
+
+## Visual/product direction
+
+The main game screen is the game, not a dashboard of unrelated destinations. Prioritize the number range and guess input/feedback, Money balance and reward preview, streak, upgrade progression, visible automation and milestone progress. Keep navigation compact: Play, Upgrades, Prestige, Statistics and Settings.
+
+Purchases must animate and visibly update the game environment or production display. Milestones should change the environment, color, effects, background or central game object in purposeful stages. Motion is feedback, not decoration. Respect reduced-motion settings and low-end devices.
+
+## App shell and game-package model
+
+The installed Flutter application is the trusted shell/runtime. It owns app lifecycle, platform integration, native UI primitives, storage, networking, package verification, save transactions, the economy engine and the allowlisted host API.
+
+At launch the shell loads the bundled starter package or last-known-good installed package immediately. If online, it checks a pinned HTTPS manifest, downloads changed files into staging, shows real progress and supports retry/cancel, verifies signature, hashes, size limits, schema/runtime compatibility and resource references, then atomically activates the package. It retains the previous known-good package for rollback. If offline or the download fails, the game remains playable from the local package. Network access must never be required after first install.
+
+The package may contain declarative screen definitions, validated JSON balance/content catalogs, localization, images, audio, fonts and bounded scripts interpreted by a runtime already shipped in the app. It must not contain or download arbitrary Dart AOT/JIT, DEX, JAR, SO, native libraries or self-updating application binaries. Android Google Play restricts downloading executable code outside approved Play delivery mechanisms. Use Play Asset Delivery for large static Android asset packs where appropriate. A signed HTTPS package repository can serve cross-platform declarative content, subject to policy review.
+
+Dart remains authoritative for guesses, random target generation, reward calculation, purchases, currency changes, prestige, saves and platform side effects. Downloaded scripts can select bounded presentation/content or request allowlisted intents; they cannot mutate game state or invent host actions. The current Lua sandbox and signed LiveOps bundle are starting points, not permission to load arbitrary code.
+
+The game package is independently versioned from the app. Its manifest records package ID, version/revision, minimum/maximum runtime API, entry screen, files, byte lengths, SHA-256 hashes, resource references and signature. Reject downgrade, path traversal, unknown privileged actions, incompatible schemas, oversized content and partial downloads. Keep the last-known-good package active on any failure.
+
+## Authoritative execution sequence
+
+1. Product reset and safety baseline: freeze the new system keep/transform/retire matrix; inventory save migration and package-delivery requirements.
+2. App shell + package bootstrap: first-launch starter package, startup package check, HTTPS manifest fetch, staged downloads, hash/signature verification, progress/retry/cancel, atomic activation, offline fallback and rollback on Android/Windows.
+3. Incremental core loop: guessing, reward calculation, Money, upgrade purchases, streaks, difficulty and persistence as a clean vertical slice with focused tests.
+4. New main game UI: replace dashboard/menu sprawl with a visually expressive, responsive incremental game screen and compact navigation; add real visual feedback for core transactions.
+5. Upgrade and automation economy: finite upgrade catalog with cost curves, effects, clear goals and automation unlocks; verify early/mid/late-game balance.
+6. Prestige and milestones: reset previews, permanent benefits, milestone rewards and visual stage changes.
+7. Save migration and reliability: migrate existing saves safely, preserve backups, test interrupted writes, app/package upgrades and offline settlement.
+8. Content package tooling: validate manifests, package resources, publish signed packages, staged rollout/rollback and developer preview/diagnostics.
+9. Retire old RPG surfaces: remove dead navigation/routes/runtime dependencies only after replacement flows and save migrations are tested; no placeholders or unreachable systems.
+10. Cross-platform acceptance: formatting, analysis, unit/widget/integration tests, Android and Windows builds, package failure simulations, responsive tests and real-device checks.
+
+## Finite execution rules
+
+- This product reset replaces the old 100% GTN1 parity exit criterion. GTN1 is a reference for reusable behavior and identity, not a mandatory feature checklist.
+- This file is the authoritative checklist. Update it whenever a phase is genuinely closed; never mark untested work complete.
+- Each active system needs a player-facing purpose, owner (Dart host or declarative package), save contract, tests and acceptance criteria.
+- Remove retired systems from player-facing navigation and the core loop. Do not merely hide them while continuing to calculate their effects invisibly.
+- Keep legacy code isolated during migration; delete it only after no active code path or save migration depends on it.
+- No arbitrary remote executable code. No network-required startup. No partial package activation. No silent save reset.
+- Do not claim a full revamp is complete from a documentation commit, successful build or attractive screenshot alone.
+
+## Current implementation snapshot — 2026-12-03
+
+### Runtime foundation
+
+- [x] GTN2 welcome screen and local profile creation are wired into first launch.
+- [x] Resource confirmation is persisted in player-profile schema v3; schema v1/v2 profiles still load.
+- [x] Bundled recovery package manifest, path/size/schema validation, exact byte checks and SHA-256 verification are implemented.
+- [x] Remote package updater verifies signed RSA-SHA256 envelopes, enforces HTTPS and allowlisted GitHub Release asset redirects, resolves immutable versioned release tags from the signed manifest, stages signed assets, reports byte progress, supports cancellation, validates JUI/JSON/Lua files and records anti-rollback metadata.
+- [x] First-run resource setup invokes remote package delivery and exposes progress/cancel controls, then falls back to the verified bundled recovery package when remote delivery is unavailable.
+- [x] Returning startup loads a verified installed package or the bundled recovery package before starting a background update check.
+- [x] JUI v1 screens render through native Flutter widgets; package actions are dispatched through the Dart host allowlist.
+- [x] The bundled package includes a Lua entry contract that is syntax-validated and executed inside the isolate-backed sandbox with no host capabilities.
+- [x] A package publishing tool generates flattened release assets, file metadata/hashes and a signed manifest containing the immutable package release tag.
+- [x] Android/Windows builds use the fixed GitHub `game-stable` manifest URL and pass only the public verification key as a Dart define.
+- [x] Package runtime tests cover the bundled Lua entry contract; package repository and updater tests cover the existing validation/fail-closed behavior.
+
+### Still open before the actual game build
+
+- [ ] Configure GitHub-native package signing: store `GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM` as a repository secret and `GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64` as a repository variable, then publish and verify the first GitHub Release package. No production signing key is included in source.
+- [ ] Add end-to-end network tests for successful install, interruption, cancellation, invalid signature/hash, downgrade, incompatible runtime, corrupt activation record and rollback.
+- [ ] Add a real multi-profile selector and isolate each profile's game save. Current profile storage is a single local profile.
+- [ ] Add optional language/accessibility/audio setup screens.
+- [ ] Expand the JUI widget set only when required by real game screens; keep the renderer bounded and native.
+- [ ] Define the production Lua content API and host commands. Lua must remain sandboxed and cannot directly mutate currency, guesses, saves or purchases.
+- [ ] Rebuild the actual incremental loop: guessing, Money rewards, upgrade purchases, streak/range progression and persistence.
+- [ ] Replace the current legacy-heavy gameplay orchestration with the new economy engine.
+- [ ] Rebuild automation, milestones and prestige around the guessing loop.
+- [ ] Migrate legacy saves safely, preserve backups and remove retired RPG effects from active calculations.
+- [ ] Retire unused RPG routes, currencies, relics, traits, talent trees, bosses, Lucky Stake and bot progression after migration tests pass.
+- [ ] Verify the full runtime and game package on Android and Windows, including airplane mode, low storage, interrupted downloads and package rollback.
+
+The bundled package is a runtime smoke test, not the finished game. The current main screen is package-driven, but the incremental economy rebuild and legacy-system retirement are deliberately the next phase. Do not mark this product complete from a successful package load or build alone.
+
+## Current baseline and known reuse
+
+The repository is Flutter/Dart with Android and Windows targets. It already contains a BigNumber implementation, guessing engine, reward/economy rules, progression/save models, offline earnings settlement, localization/assets, a bounded Lua sandbox and a signed RSA/SHA-256 Lua LiveOps bundle contract. The Lua host API explicitly leaves gameplay transactions in Dart. Reuse these selectively; do not preserve RPG systems simply because their code exists.
+
 # GTN2 Finite Parity Plan and Completion Checklist
 
 **Purpose:** Finish the Flutter port of GTN1 without turning parity into an expanding, indefinite project.

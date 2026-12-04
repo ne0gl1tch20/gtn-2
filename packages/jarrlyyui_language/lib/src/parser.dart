@@ -522,8 +522,7 @@ class JuiParser {
       children: children,
       span: JuiSourceSpan(
         offset: token.span.offset,
-        length:
-            _previousToken.span.offset +
+        length: _previousToken.span.offset +
             _previousToken.span.length -
             token.span.offset,
         line: token.span.line,

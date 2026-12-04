@@ -18,7 +18,23 @@ void main() {
 
     expect(profile.profileId, 'profile-123');
     expect(profile.setupComplete, isTrue);
+    expect(profile.resourcesConfirmed, isFalse);
     expect(PlayerProfile.fromJson(profile.toJson()).profileId, 'profile-123');
+  });
+
+  test('profile schema v3 preserves resource confirmation state', () {
+    final profile = PlayerProfile(
+      username: 'Player One',
+      profileId: 'profile-v3',
+      setupComplete: true,
+      resourcesConfirmed: true,
+    );
+
+    final restored = PlayerProfile.fromJson(profile.toJson());
+
+    expect(profile.toJson()['schemaVersion'], 3);
+    expect(restored.resourcesConfirmed, isTrue);
+    expect(restored.setupComplete, isTrue);
   });
 
   test('profile JSON keeps the app-private custom avatar path', () {
@@ -81,6 +97,7 @@ void main() {
         customAvatarPath: avatar,
         profileId: 'profile-persisted',
         setupComplete: true,
+        resourcesConfirmed: true,
       );
 
       await store.save(profile);
@@ -90,6 +107,7 @@ void main() {
       expect(restored.username, 'Player One');
       expect(restored.bio, 'Offline player');
       expect(restored.setupComplete, isTrue);
+      expect(restored.resourcesConfirmed, isTrue);
       expect(restored.customAvatarPath, avatar);
       expect(await File(avatar).exists(), isTrue);
     },

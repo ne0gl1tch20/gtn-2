@@ -21,6 +21,8 @@ dependencies:
   material_3_expressive: 1.2.0
   material_ui: ^1.8.0
   lua_dardo: ^0.0.5
+  jarrlyyui_language:
+    path: packages/jarrlyyui_language
 
 dev_dependencies:
   flutter_test:
@@ -32,6 +34,7 @@ flutter:
   assets:
     - assets/locales/
     - assets/game/
+    - assets/game_package/
     - assets/fonts/
     - assets/gtn1/
     - assets/scripts/manifest.json

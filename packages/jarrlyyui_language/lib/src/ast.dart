@@ -20,8 +20,8 @@ class JuiNode {
     required Map<String, Object> attributes,
     required List<JuiNode> children,
     required this.span,
-  }) : attributes = Map<String, Object>.unmodifiable(attributes),
-       children = List<JuiNode>.unmodifiable(children);
+  })  : attributes = Map<String, Object>.unmodifiable(attributes),
+        children = List<JuiNode>.unmodifiable(children);
 
   final String kind;
   final Map<String, Object> attributes;

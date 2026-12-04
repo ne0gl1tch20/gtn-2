@@ -1,0 +1,166 @@
+name: Publish Game Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Game package version
+        required: true
+        type: number
+      revision:
+        description: Immutable revision within the version
+        required: true
+        default: 1
+        type: number
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-game-package
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Validate, sign and publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out selected content
+        uses: actions/checkout@v4
+
+      - name: Set up Python and OpenSSL
+        run: |
+          python --version
+          openssl version
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Validate the checked-in package with the app runtime
+        run: |
+          flutter pub get
+          flutter test test/core/packages/game_package_repository_test.dart
+
+
+      - name: Require signing keypair
+        env:
+          GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM }}
+          GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64: ${{ vars.GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64 }}
+        run: |
+          test -n "$GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM" || {
+            echo "::error::Missing repository secret GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM"
+            exit 1
+          }
+          test -n "$GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64" || {
+            echo "::error::Missing repository variable GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64"
+            exit 1
+          }
+
+      - name: Prepare package content and signing keys
+        env:
+          GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM }}
+          GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64: ${{ vars.GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64 }}
+        run: |
+          mkdir -p game-package-source "$RUNNER_TEMP/gtn2-signing"
+          cp -R assets/game_package/content assets/game_package/localization assets/game_package/screens assets/game_package/scripts game-package-source/
+          printf '%s' "$GTN2_PACKAGE_SIGNING_PRIVATE_KEY_PEM" > "$RUNNER_TEMP/gtn2-signing/private.pem"
+          chmod 600 "$RUNNER_TEMP/gtn2-signing/private.pem"
+          printf '%s' "$GTN2_GAME_PACKAGE_PUBLIC_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/gtn2-signing/public.der"
+          openssl pkey -pubin -inform DER -in "$RUNNER_TEMP/gtn2-signing/public.der" -out "$RUNNER_TEMP/gtn2-signing/public.pem"
+
+      - name: Build signed release assets
+        run: |
+          python tools/publish_game_package.py \
+            --source game-package-source \
+            --output published-package \
+            --private-key "$RUNNER_TEMP/gtn2-signing/private.pem" \
+            --version "${{ inputs.version }}" \
+            --revision "${{ inputs.revision }}"
+
+      - name: Verify signed manifest before publishing
+        env:
+          SIGNING_DIR: ${{ runner.temp }}/gtn2-signing
+        run: |
+          python - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+          package = Path("published-package")
+          envelope = json.loads((package / "signed_manifest.json").read_text())
+          (Path(os.environ["SIGNING_DIR"]) / "payload.json").write_bytes(
+              base64.b64decode(envelope["payloadBase64"], validate=True)
+          )
+          (Path(os.environ["SIGNING_DIR"]) / "signature.bin").write_bytes(
+              base64.b64decode(envelope["signatureBase64"], validate=True)
+          )
+          PY
+          openssl dgst -sha256 \
+            -verify "$RUNNER_TEMP/gtn2-signing/public.pem" \
+            -signature "$RUNNER_TEMP/gtn2-signing/signature.bin" \
+            "$RUNNER_TEMP/gtn2-signing/payload.json"
+
+      - name: Create immutable package release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="game-v${{ inputs.version }}-r${{ inputs.revision }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists. Publish a new revision instead of replacing immutable assets."
+            exit 1
+          fi
+          printf 'GTN2 signed game package v%s revision %s\n' "${{ inputs.version }}" "${{ inputs.revision }}" > release-notes.md
+          gh release create "$tag" \
+            published-package/signed_manifest.json \
+            published-package/manifest.json \
+            published-package/release-assets/* \
+            --title "GTN2 Game Package v${{ inputs.version }} r${{ inputs.revision }}" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA" \
+            --prerelease
+
+      - name: Verify immutable package release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="game-v${{ inputs.version }}-r${{ inputs.revision }}"
+          gh release view "$tag" --json assets --jq '.assets[].name' > release-assets.txt
+          grep -Fxq "signed_manifest.json" release-assets.txt
+          grep -Fxq "manifest.json" release-assets.txt
+          while IFS= read -r asset; do
+            grep -Fxq "$asset" release-assets.txt
+          done < <(find published-package/release-assets -maxdepth 1 -type f -printf '%f\n')
+          mkdir -p "$RUNNER_TEMP/gtn2-release-download"
+          gh release download "$tag" --dir "$RUNNER_TEMP/gtn2-release-download"
+          PACKAGE_DIR="published-package" DOWNLOAD_DIR="$RUNNER_TEMP/gtn2-release-download" python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          package = Path(os.environ["PACKAGE_DIR"])
+          download = Path(os.environ["DOWNLOAD_DIR"])
+          manifest = json.loads((package / "manifest.json").read_text())
+          for item in manifest["files"]:
+              data = (download / item["assetName"]).read_bytes()
+              assert len(data) == item["bytes"], item["assetName"]
+              assert hashlib.sha256(data).hexdigest() == item["sha256"], item["assetName"]
+          PY
+
+      - name: Promote verified package through the stable channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view game-stable >/dev/null 2>&1; then
+            gh release create game-stable \
+              --title "GTN2 Stable Game Package Channel" \
+              --notes "Stable channel pointer. The signed manifest references the current immutable package release."
+          fi
+          gh release upload game-stable published-package/signed_manifest.json --clobber
+          mkdir -p "$RUNNER_TEMP/gtn2-stable-check"
+          gh release download game-stable \
+            --pattern signed_manifest.json \
+            --dir "$RUNNER_TEMP/gtn2-stable-check" \
+            --clobber
+          cmp published-package/signed_manifest.json "$RUNNER_TEMP/gtn2-stable-check/signed_manifest.json"
