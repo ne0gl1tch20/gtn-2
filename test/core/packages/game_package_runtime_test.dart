@@ -125,58 +125,57 @@ void main() {
     },
   );
 
-  testWidgets(
-    'renders the bundled JUI entry screen with host bindings',
-    (tester) async {
-      // Lua validation uses an isolate; run it outside the widget test's fake-async zone.
-      final package = await tester.runAsync(_loadFixturePackage);
-      expect(package, isNotNull);
-      final loadedPackage = package!;
-      final controller = TextEditingController();
-      addTearDown(controller.dispose);
-      final bindings = <String, Object?>{
-        'guess.value': '',
-        'guess.feedback': 'Make your move.',
-        'wallet.money': '0',
-        'guess.range': '1–100',
-        'guess.reward': '+100 Money on a correct guess',
-        'guess.streak': 0,
-        'guess.correct': 0,
-        'guess.total': 0,
-      };
-      String? action;
+  testWidgets('renders the bundled JUI entry screen with host bindings', (
+    tester,
+  ) async {
+    // Lua validation uses an isolate; run it outside the widget test's fake-async zone.
+    final package = await tester.runAsync(_loadFixturePackage);
+    expect(package, isNotNull);
+    final loadedPackage = package!;
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final bindings = <String, Object?>{
+      'guess.value': '',
+      'guess.feedback': 'Make your move.',
+      'wallet.money': '0',
+      'guess.range': '1–100',
+      'guess.reward': '+100 Money on a correct guess',
+      'guess.streak': 0,
+      'guess.correct': 0,
+      'guess.total': 0,
+    };
+    String? action;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: JuiScreenRenderer(
-            package: loadedPackage,
-            bindings: bindings,
-            inputControllers: {'guess.value': controller},
-            onBindingChanged: (binding, value) => bindings[binding] = value,
-            onAction: (value) => action = value,
-          ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: JuiScreenRenderer(
+          package: loadedPackage,
+          bindings: bindings,
+          inputControllers: {'guess.value': controller},
+          onBindingChanged: (binding, value) => bindings[binding] = value,
+          onAction: (value) => action = value,
         ),
-      );
+      ),
+    );
 
-      expect(find.text('Guess the Number'), findsOneWidget);
-      expect(
-        find.text('Find the hidden number. Every correct guess earns Money.'),
-        findsOneWidget,
-      );
-      expect(find.text('YOUR MONEY'), findsOneWidget);
-      expect(find.text('+100 Money on a correct guess'), findsOneWidget);
-      expect(find.text('STREAK'), findsOneWidget);
-      expect(find.text('Make your move.'), findsOneWidget);
-      expect(find.text('0'), findsWidgets);
-      controller.text = '42';
-      final input = tester.widget<TextField>(find.byType(TextField));
-      input.onChanged?.call('42');
-      expect(controller.text, '42');
-      expect(bindings['guess.value'], 42);
+    expect(find.text('Guess the Number'), findsOneWidget);
+    expect(
+      find.text('Find the hidden number. Every correct guess earns Money.'),
+      findsOneWidget,
+    );
+    expect(find.text('YOUR MONEY'), findsOneWidget);
+    expect(find.text('+100 Money on a correct guess'), findsOneWidget);
+    expect(find.text('STREAK'), findsOneWidget);
+    expect(find.text('Make your move.'), findsOneWidget);
+    expect(find.text('0'), findsWidgets);
+    controller.text = '42';
+    final input = tester.widget<TextField>(find.byType(TextField));
+    input.onChanged?.call('42');
+    expect(controller.text, '42');
+    expect(bindings['guess.value'], 42);
 
-      final button = tester.widget<FilledButton>(find.byType(FilledButton));
-      button.onPressed?.call();
-      expect(action, 'game.submitGuess');
-    },
-  );
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    button.onPressed?.call();
+    expect(action, 'game.submitGuess');
+  });
 }
