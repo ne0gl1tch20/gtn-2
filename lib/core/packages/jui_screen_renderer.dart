@@ -91,10 +91,18 @@ class JuiScreenRenderer extends StatelessWidget {
           children: _withGap(children, gap, Axis.vertical),
         );
       case 'row':
+        final rowChildren = [
+          for (var index = 0; index < children.length; index++)
+            if (node.children[index].kind == 'panel' ||
+                node.children[index].kind == 'dialog')
+              Expanded(child: children[index])
+            else
+              children[index],
+        ];
         return Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
-          children: _withGap(children, gap, Axis.horizontal),
+          children: _withGap(rowChildren, gap, Axis.horizontal),
         );
       case 'stack':
         return Stack(alignment: Alignment.center, children: children);
