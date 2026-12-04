@@ -221,4 +221,5 @@ class JuiScreenRenderer extends StatelessWidget {
         ),
       ),
     );
-  }}
+  }
+}
