@@ -100,7 +100,10 @@ void main() {
   testWidgets('renders the bundled JUI entry screen with host bindings', (
     tester,
   ) async {
-    final package = await _loadFixturePackage();
+    // Lua validation uses an isolate; run it outside the widget test's fake-async zone.
+    final package = await tester.runAsync(_loadFixturePackage);
+    expect(package, isNotNull);
+    final loadedPackage = package!;
     final controller = TextEditingController();
     addTearDown(controller.dispose);
     final bindings = <String, Object?>{
@@ -113,7 +116,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: JuiScreenRenderer(
-          package: package,
+          package: loadedPackage,
           bindings: bindings,
           inputControllers: {'guess.value': controller},
           onBindingChanged: (binding, value) => bindings[binding] = value,
