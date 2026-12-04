@@ -1,10 +1,39 @@
 screen "game.play" version 1 {
-  column id "play.root" gap 16 {
-    text id "play.title" key "game.title" style "headline"
-    text id "play.range" key "game.range" style "body"
-    input id "play.guess" bind "guess.value" type integer
-    button id "play.submit" key "game.guess" action "game.submitGuess"
-    text id "play.feedback" bind "guess.feedback" style "body"
-    text id "play.money" bind "wallet.money" style "value"
+  scroll id "play.scroll" gap 16 {
+    column id "play.root" gap 14 {
+      row id "play.header" gap 10 {
+        icon asset "guess" style "guess"
+        text id "play.title" key "game.title" style "headline"
+      }
+      panel id "play.wallet" gap 8 {
+        row gap 8 {
+          icon asset "money" style "money"
+          text key "wallet.label" style "label"
+        }
+        text id "play.money" bind "wallet.money" style "value"
+        text id "play.reward" bind "guess.reward" style "body"
+      }
+      panel id "play.round" gap 12 {
+        text id "play.range" bind "guess.range" style "title"
+        text id "play.prompt" key "game.prompt" style "body"
+        input id "play.guess" bind "guess.value" type integer label "Your guess"
+        button id "play.submit" key "game.guess" action "game.submitGuess"
+        text id "play.feedback" bind "guess.feedback" style "body"
+      }
+      row id "play.streak" gap 12 {
+        panel id "play.streak.panel" gap 4 {
+          text key "stats.streak" style "label"
+          text bind "guess.streak" style "value"
+        }
+        panel id "play.correct.panel" gap 4 {
+          text key "stats.correct" style "label"
+          text bind "guess.correct" style "value"
+        }
+        panel id "play.total.panel" gap 4 {
+          text key "stats.total" style "label"
+          text bind "guess.total" style "value"
+        }
+      }
+    }
   }
 }
