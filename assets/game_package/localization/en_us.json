@@ -1,1 +1,1 @@
-{"schemaVersion":1,"strings":{"game.title":"Guess the Number","game.range":"Find the hidden number","game.guess":"Make a guess","wallet.money":"Money"}}
+{"schemaVersion":1,"strings":{"game.title":"Guess the Number","game.prompt":"Find the hidden number. Every correct guess earns Money.","game.guess":"MAKE A GUESS","wallet.label":"YOUR MONEY","stats.streak":"STREAK","stats.correct":"CORRECT","stats.total":"GUESSES"}}
