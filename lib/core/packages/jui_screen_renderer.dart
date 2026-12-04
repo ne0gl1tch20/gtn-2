@@ -203,13 +203,16 @@ class JuiScreenRenderer extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 720),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              child: _render(
-                context,
-                JuiNode(
-                  kind: 'column',
-                  attributes: const {},
-                  children: package.entryScreen.children,
-                  span: package.entryScreen.span,
+              child: SizedBox(
+                width: double.infinity,
+                child: _render(
+                  context,
+                  JuiNode(
+                    kind: 'column',
+                    attributes: const {},
+                    children: package.entryScreen.children,
+                    span: package.entryScreen.span,
+                  ),
                 ),
               ),
             ),
