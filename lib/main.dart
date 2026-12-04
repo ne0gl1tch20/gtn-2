@@ -2004,6 +2004,21 @@ class _GameHomePageState extends State<GameHomePage>
         ),
       );
     }
+    final rewardPreview = GuessEconomyRules.correctGuessReward(
+      rangeMaximum: _game.maximum,
+      currentStreak: _progression.currentStreak,
+      rewardMultiplierLevel: _progression.upgrades['reward_multiplier'] ?? 0,
+      hasTalentReward: false,
+      isCritical: false,
+      difficultyId: _settings.difficultyId,
+      mutatorMultiplier: _legacySystemsEngine.mutatorRewardMultiplier(
+        _progression.legacySystems,
+      ),
+      traitMultiplier: BigNumber.fromInt(1),
+      permanentMoneyMultiplier: GuessEconomyRules.moneyEarningMultiplier(
+        _progression,
+      ),
+    );
     return JuiScreenRenderer(
       package: _loadedGamePackage!,
       bindings: {
@@ -2014,22 +2029,7 @@ class _GameHomePageState extends State<GameHomePage>
         'guess.streak': _progression.currentStreak,
         'guess.correct': _progression.correctGuesses,
         'guess.total': _progression.totalGuesses,
-        'guess.reward':
-            '+${GuessEconomyRules.correctGuessReward(
-              rangeMaximum: _game.maximum,
-              currentStreak: _progression.currentStreak,
-              rewardMultiplierLevel:
-                  _progression.upgrades['reward_multiplier'] ?? 0,
-              hasTalentReward: false,
-              isCritical: false,
-              difficultyId: _settings.difficultyId,
-              mutatorMultiplier: _legacySystemsEngine.mutatorRewardMultiplier(
-                _progression.legacySystems,
-              ),
-              traitMultiplier: BigNumber.fromInt(1),
-              permanentMoneyMultiplier:
-                  GuessEconomyRules.moneyEarningMultiplier(_progression),
-            )} Money on a correct guess',
+        'guess.reward': '+$rewardPreview Money on a correct guess',
       },
       inputControllers: {'guess.value': _controller},
       onBindingChanged: (binding, value) {

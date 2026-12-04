@@ -125,9 +125,9 @@ void main() {
     },
   );
 
-  testWidgets('renders the bundled JUI entry screen with host bindings', (
-    tester,
-  ) async {
+  testWidgets(
+    'renders the bundled JUI entry screen with host bindings',
+    (tester) async {
     // Lua validation uses an isolate; run it outside the widget test's fake-async zone.
     final package = await tester.runAsync(_loadFixturePackage);
     expect(package, isNotNull);
