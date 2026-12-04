@@ -198,13 +198,14 @@ class JuiScreenRenderer extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('GTN2')),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth > 720
+                ? 720.0
+                : constraints.maxWidth;
+            return Center(
               child: SizedBox(
-                width: double.infinity,
+                width: width,
                 child: _render(
                   context,
                   JuiNode(
@@ -215,10 +216,10 @@ class JuiScreenRenderer extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
-}
+}}
