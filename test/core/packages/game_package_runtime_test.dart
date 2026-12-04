@@ -177,5 +177,6 @@ void main() {
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     button.onPressed?.call();
     expect(action, 'game.submitGuess');
-  });
+    },
+  );
 }
