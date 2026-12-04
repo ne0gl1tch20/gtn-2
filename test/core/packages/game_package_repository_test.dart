@@ -58,6 +58,8 @@ class _MemoryAssetBundle extends CachingAssetBundle {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test(
     'validates the checked-in starter package before release publishing',
     () async {
