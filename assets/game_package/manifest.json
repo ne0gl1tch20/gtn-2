@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "packageId": "com.jarrlyyy.guessthenumber.game",
   "packageVersion": 1,
-  "revision": 1,
+  "revision": 2,
   "minRuntimeApi": 1,
   "maxRuntimeApi": 1,
   "entryScreen": "game.play",
-  "totalBytes": 1533,
+  "totalBytes": 2656,
   "files": [
     {
       "path": "screens/game_play.jui",
       "kind": "ui",
-      "bytes": 435,
-      "sha256": "024f2a9ff29ba0fd0c8e4961f389f4870f13a043000a183d1821b8bb041ca9d0"
+      "bytes": 1444,
+      "sha256": "2b1e014708c43aa825c954541df8057ad44f05cd24b81d07e9360f70e31d48a0"
     },
     {
       "path": "content/economy.json",
@@ -29,8 +29,8 @@
     {
       "path": "localization/en_us.json",
       "kind": "localization",
-      "bytes": 153,
-      "sha256": "418ed787ded263a457989f2eac8bd9868d5b2b25fb4d721f0ce7c505c24c7e6c"
+      "bytes": 267,
+      "sha256": "e87ade343d9c8c3c04ca9ac606c9a9a7959efabdfcf70288db40e72b7f6a7c6a"
     },
     {
       "path": "scripts/game_package.lua",
