@@ -99,9 +99,14 @@ class JuiScreenRenderer extends StatelessWidget {
       case 'stack':
         return Stack(alignment: Alignment.center, children: children);
       case 'scroll':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _withGap(children, gap, Axis.vertical),
+        final screenWidth = MediaQuery.sizeOf(context).width;
+        final contentWidth = screenWidth > 720 ? 720.0 : screenWidth;
+        return SizedBox(
+          width: contentWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _withGap(children, gap, Axis.vertical),
+          ),
         );
       case 'panel':
       case 'dialog':
